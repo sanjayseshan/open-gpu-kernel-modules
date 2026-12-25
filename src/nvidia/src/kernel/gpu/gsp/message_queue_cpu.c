@@ -56,6 +56,9 @@
 #include "gpu/conf_compute/ccsl.h"
 #include "gpu/conf_compute/conf_compute.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 static void _gspMsgQueueCleanup(MESSAGE_QUEUE_INFO *pMQI);
 
 static void
@@ -253,6 +256,7 @@ GspMsgQueuesInit
     //
     // For now, put all shared queue memory in one block.
     //
+    LogStr("NVX [OPENRM-GSP]: shared memdesc creation begin size="); LogHex(sharedBufSize); LogStr("\n");
     NV_ASSERT_OK_OR_GOTO(nvStatus,
         memdescCreate(&pMQCollection->pSharedMemDesc, pGpu, sharedBufSize,
             RM_PAGE_SIZE, NV_MEMORY_NONCONTIGUOUS, ADDR_SYSMEM, NV_MEMORY_CACHED,
@@ -274,14 +278,16 @@ GspMsgQueuesInit
                         pMQCollection->pSharedMemDesc);
     }
 
+    LogStr("NVX [OPENRM-GSP]: shared memdesc allocation status="); LogHex(nvStatus); LogStr("\n");
     NV_ASSERT_OK_OR_GOTO(nvStatus, nvStatus, error_ret);
 
     // Create kernel mapping for command queue.
-    NV_ASSERT_OK_OR_GOTO(nvStatus,
-        memdescMap(pMQCollection->pSharedMemDesc, 0, sharedBufSize,
-            NV_TRUE, NV_PROTECT_WRITEABLE,
-            &pVaKernel, &pPrivKernel),
-        error_ret);
+    LogStr("NVX [OPENRM-GSP]: shared memdesc kernel map begin.\n");
+    nvStatus = memdescMap(pMQCollection->pSharedMemDesc, 0, sharedBufSize,
+        NV_TRUE, NV_PROTECT_WRITEABLE, &pVaKernel, &pPrivKernel);
+    LogStr("NVX [OPENRM-GSP]: shared memdesc kernel map status="); LogHex(nvStatus); LogStr("\n");
+    if (nvStatus != NV_OK)
+        goto error_ret;
 
     memdescSetKernelMapping(pMQCollection->pSharedMemDesc, pVaKernel);
     memdescSetKernelMappingPriv(pMQCollection->pSharedMemDesc, pPrivKernel);
@@ -325,7 +331,11 @@ GspMsgQueuesInit
     NV_ASSERT(NvP64_PLUS_OFFSET(pVaKernel, sharedBufSize) ==
               NvP64_PLUS_OFFSET(lastQueueVa, lastQueueSize));
 
-    NV_ASSERT_OK_OR_GOTO(nvStatus, _gspMsgQueueInit(pRmQueueInfo, pGpu), error_ret);
+    LogStr("NVX [OPENRM-GSP]: RM queue CPU init begin.\n");
+    nvStatus = _gspMsgQueueInit(pRmQueueInfo, pGpu);
+    LogStr("NVX [OPENRM-GSP]: RM queue CPU init status="); LogHex(nvStatus); LogStr("\n");
+    if (nvStatus != NV_OK)
+        goto error_ret;
     pRmQueueInfo->queueIdx = RPC_TASK_RM_QUEUE_IDX;
 
     *ppMQCollection             = pMQCollection;
