@@ -2459,6 +2459,7 @@ KickoffModesetUpdateState(
             modesetUpdateState);
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6a: DP pre-set begin");
     if (!nvDpyIdListIsEmpty(modesetUpdateState->connectorIds)) {
         NVConnectorEvoRec *pConnectorEvo;
 
@@ -2481,9 +2482,13 @@ KickoffModesetUpdateState(
         }
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6a: DP pre-set complete");
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6b: IMP update begin");
     nvDoIMPUpdateEvo(pDispEvo,
                      &modesetUpdateState->updateState);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6b: IMP update complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6c: DP post-set begin");
     if (!nvDpyIdListIsEmpty(modesetUpdateState->connectorIds)) {
         NVConnectorEvoRec *pConnectorEvo;
 
@@ -2506,6 +2511,7 @@ KickoffModesetUpdateState(
         }
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6c: DP post-set complete");
     for (NvU32 head = 0; head < pDevEvo->numHeads; head++) {
         nvEvoPostModesetUnregisterFlipOccurredEvent(pDispEvo, head,
             modesetUpdateState);

@@ -497,6 +497,7 @@ void nvDoIMPUpdateEvo(NVDispEvoPtr pDispEvo,
                       NVEvoUpdateState *updateState)
 {
     // Do the update
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE core update/kickoff begin");
     nvEvoUpdateAndKickOff(pDispEvo, TRUE, updateState, TRUE /* releaseElv */);
 }
 
