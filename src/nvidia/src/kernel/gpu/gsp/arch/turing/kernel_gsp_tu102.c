@@ -790,9 +790,14 @@ kgspHealthCheck_TU102
 )
 {
     NvBool bHealthy = NV_TRUE;
+    extern void LogStr(const char *);
+    extern void LogHex(unsigned long long);
 
     // If enabled, CrashCat is the primary reporting interface for GSP issues
     KernelCrashCatEngine *pKernelCrashCatEng = staticCast(pKernelGsp, KernelCrashCatEngine);
+    LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat configured=");
+    LogHex(kcrashcatEngineConfigured(pKernelCrashCatEng));
+    LogStr("\n");
     if (kcrashcatEngineConfigured(pKernelCrashCatEng))
     {
         CrashCatEngine *pCrashCatEng = staticCast(pKernelCrashCatEng, CrashCatEngine);
@@ -800,6 +805,7 @@ kgspHealthCheck_TU102
 
         while ((pReport = crashcatEngineGetNextCrashReport(pCrashCatEng)) != NULL)
         {
+            LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat report captured\n");
             bHealthy = NV_FALSE;
 
             pKernelGsp->bFatalError = NV_TRUE;
@@ -817,6 +823,9 @@ kgspHealthCheck_TU102
     }
 
     NvU32 mb0 = GPU_REG_RD32(pGpu, NV_PGSP_MAILBOX(0));
+    LogStr("NVX [OPENRM-GSP-HEALTH]: mailbox0=");
+    LogHex(mb0);
+    LogStr("\n");
 
     //
     // Check for an error message in the GSP mailbox.  Any error reported here is
@@ -825,6 +834,9 @@ kgspHealthCheck_TU102
     if (FLD_TEST_DRF(_GSP, _ERROR, _TAG, _VAL, mb0))
     {
         NvU32 mb1 = GPU_REG_RD32(pGpu, NV_PGSP_MAILBOX(1));
+        LogStr("NVX [OPENRM-GSP-HEALTH]: mailbox1=");
+        LogHex(mb1);
+        LogStr("\n");
         NvU32 skipped = DRF_VAL(_GSP, _ERROR, _SKIPPED, mb0);
         bHealthy = NV_FALSE;
 
@@ -865,6 +877,9 @@ exit_health_check:
         KernelMemorySystem *pKernelMemorySystem = GPU_GET_KERNEL_MEMORY_SYSTEM(pGpu);
         kmemsysCheckEccCounts_HAL(pGpu, pKernelMemorySystem);
     }
+    LogStr("NVX [OPENRM-GSP-HEALTH]: healthy=");
+    LogHex(bHealthy);
+    LogStr("\n");
     return bHealthy;
 }
 
