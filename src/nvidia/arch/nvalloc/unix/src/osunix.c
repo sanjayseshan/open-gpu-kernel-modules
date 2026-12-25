@@ -32,7 +32,7 @@
 #include <core/system.h>
 
 void
-osInitObjOS(OBJOS *pOS)
+nvxUnix_osInitObjOS(OBJOS *pOS)
 {
     OBJSYS *pSys = SYS_GET_INSTANCE();
 
