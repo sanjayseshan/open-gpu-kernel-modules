@@ -3457,6 +3457,31 @@ kgspWaitForRmInitDone_IMPL
     LogStr("NVX [OPENRM-GSP-BOOT]: INIT_DONE RPC poll status=");
     LogHex(status);
     LogStr("\n");
+    if (status != NV_OK)
+    {
+        NvU32 logIndex;
+        for (logIndex = 0; logIndex < LOGIDX_SIZE; ++logIndex)
+        {
+            RM_LIBOS_LOG_MEM *pLog = &pKernelGsp->rmLibosLogMem[logIndex];
+            volatile NvU64 *words = pLog->pTaskLogBuffer;
+            NvU32 wordIndex;
+            if (words == NULL)
+                continue;
+            LogStr("NVX [GSP-RAWLOG]: index="); LogHex(logIndex);
+            LogStr(" put="); LogHex(words[0]); LogStr("\n");
+            /* Bound the serial snapshot to the final 512 ring entries. */
+            NvU64 entries = memdescGetSize(pLog->pTaskLogDescriptor) / sizeof(NvU64) - 1;
+            NvU64 put = words[0];
+            NvU64 begin = put > 512 ? put - 512 : 0;
+            for (wordIndex = 0; wordIndex < put - begin; ++wordIndex)
+            {
+                LogStr("NVX [GSP-RAWLOG]: "); LogHex(logIndex);
+                LogStr(" "); LogHex(begin + wordIndex);
+                LogStr(" "); LogHex(words[1 + ((begin + wordIndex) % entries)]);
+                LogStr("\n");
+            }
+        }
+    }
     NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, status);
 
     //
