@@ -164,7 +164,9 @@ NvU32 osGetMaximumCoreCount(void)
     // Windows provides an API to query this that supports CPU hotadd that our
     // cpuid() didn't catch, so favor that.
     //
-#if NVOS_IS_WINDOWS && PORT_IS_KERNEL_BUILD && !defined(NV_MODS)
+#if defined(NVX_OPENRM_OS_XP)
+    return osGetCpuCount();
+#elif NVOS_IS_WINDOWS && PORT_IS_KERNEL_BUILD && !defined(NV_MODS)
     extern unsigned long KeQueryMaximumProcessorCountEx(unsigned short);
     return KeQueryMaximumProcessorCountEx(0xFFFF); // All groups.
 #else
