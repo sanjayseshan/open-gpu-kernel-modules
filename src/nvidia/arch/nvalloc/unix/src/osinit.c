@@ -2369,8 +2369,11 @@ NvBool RmInitAdapter(
     }
 
     // initialize the watchdog (disabled by default)
+    LogStr("NVX [OPENRM-INIT]: watchdog init begin.\n");
     status.rmStatus = GPU_GET_KERNEL_WATCHDOG(pGpu) != NULL ? kwdtWatchdogInit_HAL(pGpu, GPU_GET_KERNEL_WATCHDOG(pGpu)) :
                                           NV_ERR_NOT_SUPPORTED;
+    LogStr("NVX [OPENRM-INIT]: watchdog init returned=");
+    LogHex(status.rmStatus); LogStr("\n");
     if (status.rmStatus == NV_OK)
     {
         kwdtWatchdogDisable(GPU_GET_KERNEL_WATCHDOG(pGpu));
@@ -2392,22 +2395,28 @@ NvBool RmInitAdapter(
     }
 
     // UNLOCK: release GPUs lock
+    LogStr("NVX [OPENRM-INIT]: watchdog lock release begin.\n");
     rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
+    LogStr("NVX [OPENRM-INIT]: watchdog lock released.\n");
     #if !defined(NVX_OPENRM_OS_XP)
         nv_start_rc_timer(nv);
 #endif /* !NVX_OPENRM_OS_XP */
 
     nvp->status = NV_OK;
 
+    LogStr("NVX [OPENRM-INIT]: RM API allocation begin.\n");
     if (!RmUnixAllocRmApi(nv, devicereference)) {
         RM_SET_ERROR(status, RM_INIT_ALLOC_RMAPI_FAILED);
         status.rmStatus = NV_ERR_GENERIC;
         goto shutdown;
     }
 
+    LogStr("NVX [OPENRM-INIT]: RM API allocation returned.\n");
     if (!NV_IS_SOC_DISPLAY_DEVICE(nv))
     {
         status.rmStatus = RmInitGpuInfoWithRmApi(pGpu);
+        LogStr("NVX [OPENRM-INIT]: GPU info RM API returned=");
+        LogHex(status.rmStatus); LogStr("\n");
         if (status.rmStatus != NV_OK)
         {
             RM_SET_ERROR(status, RM_INIT_GPUINFO_WITH_RMAPI_FAILED);
