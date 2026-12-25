@@ -46,6 +46,9 @@
 #include "gpu/conf_compute/conf_compute.h"
 #include "gpu/gpu_fabric_probe.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 // local static funcs
 static void   gpumgrSetAttachInfo(OBJGPU *, GPUATTACHARG *);
 static void   gpumgrGetGpuHalFactor(NvU32 *pChipId0, NvU32 *pChipId1, NvU32 *pSocChipId0, RM_RUNTIME_VARIANT *pRmVariant, GPUATTACHARG *pAttachArg);
@@ -1062,6 +1065,9 @@ _gpumgrCreateGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     NvU32      hidrev, majorRev;
 
     gpumgrGetGpuHalFactor(&chipId0, &chipId1, &socChipId0, &rmVariant, pAttachArg);
+    LogStr("NVX [OPENRM-GPUMGR]: HAL ids chip0="); LogHex(chipId0);
+    LogStr(" chip1="); LogHex(chipId1); LogStr(" soc="); LogHex(socChipId0);
+    LogStr(" variant="); LogHex(rmVariant); LogStr("\n");
 
     hidrev = DRF_VAL(_PAPB_MISC, _GP_HIDREV, _CHIPID, socChipId0);
     majorRev = DRF_VAL(_PAPB_MISC, _GP_HIDREV, _MAJORREV, socChipId0);
@@ -1082,6 +1088,7 @@ _gpumgrCreateGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
           /* RmVariantHal_rmVariant = */ rmVariant,
                  /* DispIpHal_ipver = */ 0,  // initialized later
                 /* ctor.gpuInstance = */ gpuInstance);
+    LogStr("NVX [OPENRM-GPUMGR]: OBJGPU construction status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         return status;
@@ -1089,6 +1096,7 @@ _gpumgrCreateGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
 
     // legacy chip-config Hal registration path
     status = gpuBindHalLegacy(pGpu, chipId0, chipId1, socChipId0);
+    LogStr("NVX [OPENRM-GPUMGR]: legacy HAL bind status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         objDelete(pGpu);
@@ -1130,12 +1138,15 @@ gpumgrAttachGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     NV_STATUS  status;
 
     LOCK_ASSERT_AND_RETURN(rmapiLockIsOwner());
+    LogStr("NVX [OPENRM-GPUMGR]: API lock ownership verified.\n");
 
     // create the new OBJGPU
     if ((status = _gpumgrCreateGpu(gpuInstance, pAttachArg)) != NV_OK)
     {
+        LogStr("NVX [OPENRM-GPUMGR]: _gpumgrCreateGpu failed status="); LogHex(status); LogStr("\n");
         goto gpumgrAttach_error_and_exit;
     }
+    LogStr("NVX [OPENRM-GPUMGR]: _gpumgrCreateGpu returned.\n");
 
     // get a pointer to the new OBJGPU
     pGpu = gpumgrGetGpu(gpuInstance);
@@ -1161,20 +1172,25 @@ gpumgrAttachGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     // let os fill in dpc details before we get into engine construction
     if ((status = osDpcAttachGpu(pGpu, pAttachArg->pOsAttachArg)) != NV_OK)
     {
+        LogStr("NVX [OPENRM-GPUMGR]: osDpcAttachGpu failed status="); LogHex(status); LogStr("\n");
         goto gpumgrAttach_error_and_exit;
     }
+    LogStr("NVX [OPENRM-GPUMGR]: osDpcAttachGpu returned.\n");
 
     // let os fill in what it needs before we get into engine construction
     if ((status = osAttachGpu(pGpu, pAttachArg->pOsAttachArg)) != NV_OK)
     {
+        LogStr("NVX [OPENRM-GPUMGR]: osAttachGpu failed status="); LogHex(status); LogStr("\n");
         goto gpumgrAttach_error_and_exit;
     }
+    LogStr("NVX [OPENRM-GPUMGR]: osAttachGpu returned.\n");
 
     NV_ASSERT((pGpuMgr->gpuAttachMask & NVBIT(gpuInstance)) == 0);
     pGpuMgr->gpuAttachMask |= NVBIT(gpuInstance);
     pGpuMgr->gpuAttachCount++;
 
     status = _gpumgrRegisterRmCapsForGpu(pGpu);
+    LogStr("NVX [OPENRM-GPUMGR]: RM caps registration status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         goto gpumgrAttach_error_and_exit;
@@ -1183,8 +1199,10 @@ gpumgrAttachGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     // finish gpu construction
     if ((status = gpuPostConstruct(pGpu, pAttachArg)) != NV_OK)
     {
+        LogStr("NVX [OPENRM-GPUMGR]: gpuPostConstruct failed status="); LogHex(status); LogStr("\n");
         goto gpumgrAttach_error_and_exit;
     }
+    LogStr("NVX [OPENRM-GPUMGR]: gpuPostConstruct returned.\n");
 
     _gpumgrGetEncSessionStatsReportingState(pGpu);
 
@@ -1215,6 +1233,7 @@ gpumgrAttachGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     return status;
 
 gpumgrAttach_error_and_exit:
+    LogStr("NVX [OPENRM-GPUMGR]: attach failure status="); LogHex(status); LogStr("\n");
     if ((pGpuMgr->gpuAttachMask & NVBIT(gpuInstance)) != 0)
     {
         pGpuMgr->gpuAttachMask &= ~NVBIT(gpuInstance);
