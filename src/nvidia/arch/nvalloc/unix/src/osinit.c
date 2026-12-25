@@ -52,6 +52,9 @@
 #include <gpu/mem_mgr/mem_mgr.h>
 #include <gpu/mem_sys/kern_mem_sys.h>
 #include "kernel/gpu/intr/intr.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
 #include <mem_mgr/io_vaspace.h>
 #include <gpu/disp/kern_disp.h>
 #include <platform/chipset/chipset.h>
@@ -2086,10 +2089,12 @@ NvBool RmInitAdapter(
     RmSetupRegisters(nv, &status);
     if (! RM_INIT_SUCCESS(status.initStatus) )
         goto failed;
+    LogStr("NVX [OPENRM-INIT]: adapter register mapping ready.\n");
 
     nvp = NV_GET_NV_PRIV(nv);
     nvp->status = NV_ERR_OPERATING_SYSTEM;
 
+    LogStr("NVX [OPENRM-INIT]: adapter DMA setup begin.\n");
     status.rmStatus = RmInitDeviceDma(nv);
     if (status.rmStatus != NV_OK)
     {
@@ -2099,6 +2104,7 @@ NvBool RmInitAdapter(
     }
 
     nvp->flags |= NV_INIT_FLAG_DMA;
+    LogStr("NVX [OPENRM-INIT]: adapter DMA setup returned.\n");
 
     pSys = SYS_GET_INSTANCE();
 
@@ -2136,6 +2142,7 @@ NvBool RmInitAdapter(
 
 
     // initialize the RM device register mapping
+    LogStr("NVX [OPENRM-INIT]: adapter GPU mapping begin.\n");
     osInitNvMapping(nv, &devicereference, &status);
     if (! RM_INIT_SUCCESS(status.initStatus) )
     {
@@ -2150,6 +2157,7 @@ NvBool RmInitAdapter(
         goto shutdown;
     }
 
+    LogStr("NVX [OPENRM-INIT]: adapter GPU mapping returned.\n");
     //
     // now we can have a pdev for the first time...
     //
@@ -2287,6 +2295,7 @@ NvBool RmInitAdapter(
     }
 
     // finally, initialize the device
+    LogStr("NVX [OPENRM-INIT]: RmInitNvDevice begin.\n");
     RmInitNvDevice(devicereference, &status);
     if (! RM_INIT_SUCCESS(status.initStatus) )
     {
@@ -2303,6 +2312,7 @@ NvBool RmInitAdapter(
         goto shutdown;
     }
 
+    LogStr("NVX [OPENRM-INIT]: RmInitNvDevice returned.\n");
     //
     // Expanded GPU visibility in GPUMGR is no longer needed once the
     // GPU is initialized.
@@ -2486,6 +2496,13 @@ rminit_rework_dsm_boot_done:
     goto done;
 
  failed:
+    LogStr("NVX [OPENRM-INIT]: upstream adapter failure initStatus=");
+    LogHex(status.initStatus);
+    LogStr(" rmStatus=");
+    LogHex(status.rmStatus);
+    LogStr(" sourceLine=");
+    LogHex(status.line);
+    LogStr("\n");
     NV_DEV_PRINTF(NV_DBG_ERRORS, nv, "RmInitAdapter failed! (0x%x:0x%x:%d)\n",
         status.initStatus, status.rmStatus, status.line);
 
