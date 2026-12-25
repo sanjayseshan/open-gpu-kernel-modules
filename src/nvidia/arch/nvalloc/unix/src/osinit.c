@@ -2193,7 +2193,9 @@ NvBool RmInitAdapter(
 
     RmSetConsolePreservationParams(pGpu);
 
+#if !defined(NVX_OPENRM_OS_XP)
     RmInitAcpiMethods(pOS, pSys, pGpu);
+#endif
 
     // This needs to run before GSP-RM is booted, or else it will timeout
     if (pGpu->getProperty(pGpu, PDB_PROP_GPU_CLKS_IN_TEGRA_SOC))
@@ -2429,7 +2431,10 @@ NvBool RmInitAdapter(
 
     pSys->setProperty(pSys, PDB_PROP_SYS_SYSTEM_EVENTS_SUPPORTED, NV_TRUE);
 
+#if !defined(NVX_OPENRM_OS_XP)
+    /* XP keeps the adapter powered: no S0ix/RTD3/dynamic power management. */
     RmInitPowerManagement(nv);
+#endif
 
     if (!NV_IS_SOC_DISPLAY_DEVICE(nv))
     {
@@ -2441,6 +2446,7 @@ NvBool RmInitAdapter(
         }
     }
 
+#if !defined(NVX_OPENRM_OS_XP)
     if (nvp->b_mobile_config_enabled)
     {
         NvU32 ac_plugged = 0;
@@ -2460,6 +2466,7 @@ NvBool RmInitAdapter(
             }
         }
     }
+#endif
 
     _checkP2pChipsetSupport(nv);
 
@@ -2533,7 +2540,9 @@ void RmShutdownAdapter(
             // LOCK: acquire GPUs lock
             if (rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_DESTROY) == NV_OK)
             {
+#if !defined(NVX_OPENRM_OS_XP)
                 RmDestroyPowerManagement(nv);
+#endif
 
                 freeNbsiTable(pGpu);
 
@@ -2623,7 +2632,9 @@ void RmShutdownAdapter(
 
                 RmClearPrivateState(nv);
 
+#if !defined(NVX_OPENRM_OS_XP)
                 RmUnInitAcpiMethods(pSys);
+#endif
 
                 // UNLOCK: release GPUs lock
                 rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
