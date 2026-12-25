@@ -33,10 +33,10 @@ typedef struct {
 typedef struct {
     RmPhysAddr sharedMemPhysAddr;
     NvU32 pageTableEntryCount;
-    NvLength cmdQueueOffset;
-    NvLength statQueueOffset;
-    NvLength locklessCmdQueueOffset;
-    NvLength locklessStatQueueOffset;
+    NvU64 cmdQueueOffset;
+    NvU64 statQueueOffset;
+    NvU64 locklessCmdQueueOffset;
+    NvU64 locklessStatQueueOffset;
 } MESSAGE_QUEUE_INIT_ARGUMENTS;
 
 typedef struct {
