@@ -37,6 +37,9 @@
 #include "published/maxwell/gm107/dev_ram.h"
 #include "published/maxwell/gm107/dev_mmu.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 
 static inline NvBool
 _isEngineInfoTypeValidForOnlyHostDriven(ENGINE_INFO_TYPE type);
@@ -188,7 +191,10 @@ kfifoStatePostLoad_GM107
     if (!(flags & GPU_STATE_FLAGS_PRESERVING))
     {
         // Prealloc USERD
-        NV_ASSERT_OK_OR_RETURN(kfifoPreAllocUserD_HAL(pGpu, pKernelFifo));
+        status = kfifoPreAllocUserD_HAL(pGpu, pKernelFifo);
+        LogStr("NVX [OPENRM-FIFO]: kfifoPreAllocUserD returned="); LogHex(status); LogStr("\n");
+        if (status != NV_OK)
+            return status;
 
         if (gpumgrIsParentGPU(pGpu))
         {
@@ -247,6 +253,7 @@ kfifoStatePostLoad_GM107
     if (IS_GSP_CLIENT(pGpu) || IS_VIRTUAL(pGpu))
     {
         status = kfifoTriggerPostSchedulingEnableCallback(pGpu, pKernelFifo);
+        LogStr("NVX [OPENRM-FIFO]: post-scheduling callbacks returned="); LogHex(status); LogStr("\n");
         if (status != NV_OK)
             return status;
     }
