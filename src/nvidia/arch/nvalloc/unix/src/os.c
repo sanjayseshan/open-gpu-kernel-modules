@@ -30,6 +30,10 @@
 #include <ctrl/ctrl0000/ctrl0000gpu.h>
 #include <ctrl/ctrl0000/ctrl0000unix.h>
 
+#if defined(NVX_OPENRM_OS_XP)
+extern void NTAPI KeFlushWriteBuffer(void);
+#endif
+
 #include <nverror.h>
 #include <gpu/device/device.h>
 
@@ -1681,12 +1685,20 @@ NV_STATUS osUserHandleToKernelPtr(NvHandle hClient, NvP64 hEvent, NvP64 *pEvent)
 
 NV_STATUS osFlushCpuCache(void)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return NV_ERR_NOT_SUPPORTED;
+#else
     return os_flush_cpu_cache_all();
+#endif
 }
 
 void osFlushCpuWriteCombineBuffer(void)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    KeFlushWriteBuffer();
+#else
     os_flush_cpu_write_combine_buffer();
+#endif
 }
 
 
