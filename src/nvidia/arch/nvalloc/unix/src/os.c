@@ -4049,6 +4049,34 @@ osIovaMap
     PIOVAMAPPING pIovaMapping
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    OBJGPU *pMappingGpu;
+    MEMORY_DESCRIPTOR *pMemDesc;
+
+    if (pIovaMapping == NULL || pIovaMapping->pPhysMemDesc == NULL)
+        return NV_ERR_INVALID_ARGUMENT;
+
+    pMemDesc = pIovaMapping->pPhysMemDesc;
+    if (memdescGetFlag(pMemDesc, MEMDESC_FLAGS_GUEST_ALLOCATED))
+    {
+        pIovaMapping->pOsData = NULL;
+        return NV_OK;
+    }
+
+    pMappingGpu = gpumgrGetGpuFromId(pIovaMapping->iovaspaceId);
+    if (pMappingGpu == NULL || pMemDesc->pGpu != pMappingGpu ||
+        memdescGetAddressSpace(pMemDesc) != ADDR_SYSMEM ||
+        memdescGetFlag(pMemDesc, MEMDESC_FLAGS_PEER_IO_MEM) ||
+        memdescGetMemData(pMemDesc) == NULL)
+    {
+        return NV_ERR_NOT_SUPPORTED;
+    }
+
+    /* XP uses identity PCI bus addresses and creates no IOMMU mapping. The
+       OpenRM PTE array already contains the physical addresses used by DMA. */
+    pIovaMapping->pOsData = NULL;
+    return NV_OK;
+#else
     OBJGPU *pGpu;
     nv_state_t *nv, *peer;
     NV_STATUS status;
@@ -4266,6 +4294,8 @@ osIovaMap
     }
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -4282,6 +4312,10 @@ osIovaUnmap
     PIOVAMAPPING pIovaMapping
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    /* Identity mappings own no OS-side DMA resources. */
+    (void)pIovaMapping;
+#else
     OBJGPU *pGpu;
     nv_state_t *nv;
     void *pPriv;
@@ -4394,6 +4428,8 @@ osIovaUnmap
     }
 
     pIovaMapping->pOsData = NULL;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
