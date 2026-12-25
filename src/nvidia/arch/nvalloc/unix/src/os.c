@@ -2769,6 +2769,11 @@ cliresCtrlCmdOsUnixExportObjectToFd_IMPL
     NV0000_CTRL_OS_UNIX_EXPORT_OBJECT_TO_FD_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NvHandle           hClient = RES_GET_CLIENT_HANDLE(pRmCliRes);
     RmObjExportHandle  hExportHandle = 0;
     nv_file_private_t *nvfp = NULL;
@@ -2831,6 +2836,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 // This control call has been deprecated. It will be deleted soon.
@@ -2841,6 +2847,11 @@ cliresCtrlCmdOsUnixCreateExportObjectFd_IMPL
     NV0000_CTRL_OS_UNIX_CREATE_EXPORT_OBJECT_FD_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NV_STATUS          status;
     NvHandle           hClient = RES_GET_CLIENT_HANDLE(pRmCliRes);
     nv_file_private_t *nvfp = NULL;
@@ -2871,6 +2882,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -2880,6 +2892,11 @@ cliresCtrlCmdOsUnixExportObjectsToFd_IMPL
     NV0000_CTRL_OS_UNIX_EXPORT_OBJECTS_TO_FD_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NvHandle           hClient = RES_GET_CLIENT_HANDLE(pRmCliRes);
     RmObjExportHandle *pExportHandle;
     nv_file_private_t *nvfp = NULL;
@@ -3016,6 +3033,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -3025,6 +3043,11 @@ cliresCtrlCmdOsUnixImportObjectFromFd_IMPL
     NV0000_CTRL_OS_UNIX_IMPORT_OBJECT_FROM_FD_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NvHandle           hClient = RES_GET_CLIENT_HANDLE(pRmCliRes);
     nv_file_private_t *nvfp = NULL;
     void              *priv = NULL;
@@ -3063,6 +3086,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -3072,6 +3096,11 @@ cliresCtrlCmdOsUnixImportObjectsFromFd_IMPL
     NV0000_CTRL_OS_UNIX_IMPORT_OBJECTS_FROM_FD_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NvHandle           hClient = RES_GET_CLIENT_HANDLE(pRmCliRes);
     nv_file_private_t *nvfp = NULL;
     void              *priv = NULL;
@@ -3151,6 +3180,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -3160,6 +3190,11 @@ cliresCtrlCmdOsUnixGetExportObjectInfo_IMPL
     NV0000_CTRL_OS_UNIX_GET_EXPORT_OBJECT_INFO_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     nv_file_private_t *nvfp = NULL;
     void              *priv = NULL;
     NV_STATUS         status = NV_OK;
@@ -3196,6 +3231,7 @@ done:
     }
 
     return status;
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -6714,7 +6750,13 @@ osMatchGpuOsInfo
     void   *pOsInfo
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pGpu;
+    (void)pOsInfo;
+    return NV_FALSE;
+#else
     return nv_match_gpu_os_info(NV_GET_NV_STATE(pGpu), pOsInfo);
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -6730,7 +6772,11 @@ osReleaseGpuOsInfo
     void   *pOsInfo
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pOsInfo;
+#else
     nv_put_file_private(pOsInfo);
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
