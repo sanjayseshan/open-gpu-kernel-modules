@@ -187,6 +187,7 @@ static void        initVendorSpecificRegistry(OBJGPU *, NvU16);
 static NV_STATUS   teardownCoreLogic(OBJOS *, OBJGPU *);
 static void        initUnixSpecificRegistry(OBJGPU *);
 
+#if !defined(NVX_OPENRM_OS_PORTED)
 NvBool osRmInitRm(OBJOS *pOS)
 {
     OBJSYS    *pSys = SYS_GET_INSTANCE();
@@ -290,6 +291,8 @@ NvBool osRmInitRm(OBJOS *pOS)
     return NV_TRUE;
 }
 
+#endif /* !NVX_OPENRM_OS_PORTED */
+
 void RmShutdownRm(void)
 {
     NV_PRINTF(LEVEL_INFO, "shutdown rm\n");
@@ -307,6 +310,7 @@ void RmShutdownRm(void)
 // interface to allow os-dependent code to set up any state
 // before engine construction begins.
 //
+#if !defined(NVX_OPENRM_OS_PORTED)
 NV_STATUS osAttachGpu(
     OBJGPU    *pGpu,
     void      *pOsGpuInfo
@@ -331,6 +335,8 @@ NV_STATUS osAttachGpu(
 
     return NV_OK;
 }
+
+#endif /* !NVX_OPENRM_OS_PORTED */
 
 NV_STATUS osDpcAttachGpu(
     OBJGPU    *pGpu,
@@ -958,6 +964,7 @@ RmInitNvDevice(
     return;
 }
 
+#if !defined(NVX_OPENRM_OS_PORTED)
 NV_STATUS osInitMapping(
     OBJGPU *pGpu
 )
@@ -985,6 +992,8 @@ NV_STATUS osInitMapping(
     return NV_OK;
 
 } // end of osInitMapping()
+
+#endif /* !NVX_OPENRM_OS_PORTED */
 
 static NV_STATUS
 initCoreLogic(
