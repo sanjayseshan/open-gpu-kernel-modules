@@ -37,7 +37,7 @@ static void initUnixOSFunctionPointers(OBJOS *);
 static void initOSSpecificProperties(OBJOS *);
 
 void
-osInitObjOS(OBJOS *pOS)
+nvxUnix_osInitObjOS(OBJOS *pOS)
 {
     initOSSpecificFunctionPointers(pOS);
     initOSSpecificProperties(pOS);
