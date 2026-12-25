@@ -27,6 +27,24 @@
 
 #include "gpu/gsp/kernel_gsp.h"
 
+static void _nvxTraceGspMemdesc(const char *name, MEMORY_DESCRIPTOR *pMemDesc)
+{
+    LogStr("NVX [OPENRM-GSP-MEM]: ");
+    LogStr(name);
+    if (pMemDesc == NULL)
+    {
+        LogStr(" is NULL\n");
+        return;
+    }
+    LogStr(" pa=");
+    LogHex(memdescGetPhysAddr(pMemDesc, AT_GPU, 0));
+    LogStr(" bytes=");
+    LogHex(memdescGetSize(pMemDesc));
+    LogStr(" addressSpace=");
+    LogHex(memdescGetAddressSpace(pMemDesc));
+    LogStr("\n");
+}
+
 #include "gpu/bus/kern_bus.h"
 #include "gpu/conf_compute/conf_compute.h"
 #include "nverror.h"
@@ -221,6 +239,57 @@ kgspBootstrapRiscvOSEarly_GA102
 
     // First times setup of libos init args
     kgspSetupLibosInitArgs(pGpu, pKernelGsp);
+
+    _nvxTraceGspMemdesc("LibOS init arguments",
+                        pKernelGsp->pLibosInitArgumentsDescriptor);
+    _nvxTraceGspMemdesc("GSP RM arguments",
+                        pKernelGsp->pGspArgumentsDescriptor);
+    _nvxTraceGspMemdesc("GSP radix-3 ELF",
+                        pKernelGsp->pGspUCodeRadix3Descriptor);
+    _nvxTraceGspMemdesc("GSP bootloader",
+                        pKernelGsp->pGspRmBootUcodeMemdesc);
+    _nvxTraceGspMemdesc("GSP signature", pKernelGsp->pSignatureMemdesc);
+    _nvxTraceGspMemdesc("GSP WPR metadata", pKernelGsp->pWprMetaDescriptor);
+
+    if (pKernelGsp->pLibosInitArgumentsCached != NULL)
+    {
+        NvU8 argIndex;
+        for (argIndex = 0; argIndex <= LOGIDX_SIZE; ++argIndex)
+        {
+            LibosMemoryRegionInitArgument *pArg =
+                &pKernelGsp->pLibosInitArgumentsCached[argIndex];
+            LogStr("NVX [OPENRM-GSP-MEM]: LibOS arg index=");
+            LogHex(argIndex);
+            LogStr(" id=");
+            LogHex(pArg->id8);
+            LogStr(" kind=");
+            LogHex(pArg->kind);
+            LogStr(" loc=");
+            LogHex(pArg->loc);
+            LogStr(" pa=");
+            LogHex(pArg->pa);
+            LogStr(" bytes=");
+            LogHex(pArg->size);
+            LogStr("\n");
+        }
+    }
+
+    if (pKernelGsp->pWprMeta != NULL)
+    {
+        LogStr("NVX [OPENRM-GSP-MEM]: WPR magic=");
+        LogHex(pKernelGsp->pWprMeta->magic);
+        LogStr(" revision=");
+        LogHex(pKernelGsp->pWprMeta->revision);
+        LogStr(" radix3PA=");
+        LogHex(pKernelGsp->pWprMeta->sysmemAddrOfRadix3Elf);
+        LogStr(" bootloaderPA=");
+        LogHex(pKernelGsp->pWprMeta->sysmemAddrOfBootloader);
+        LogStr(" signaturePA=");
+        LogHex(pKernelGsp->pWprMeta->sysmemAddrOfSignature);
+        LogStr(" crashQueuePA=");
+        LogHex(pKernelGsp->pWprMeta->sysmemAddrOfCrashReportQueue);
+        LogStr("\n");
+    }
 
     // Fb configuration is done so setup libos arg list
     kgspProgramLibosBootArgsAddr_HAL(pGpu, pKernelGsp);
