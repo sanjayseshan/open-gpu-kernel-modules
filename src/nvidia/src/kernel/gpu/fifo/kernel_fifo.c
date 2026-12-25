@@ -23,6 +23,9 @@
 
 #include "kernel/gpu/fifo/kernel_fifo.h"
 #include "kernel/gpu/bus/kern_bus.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
 #include "kernel/gpu/fifo/kernel_channel.h"
 #include "kernel/gpu/fifo/kernel_channel_group.h"
 #include "kernel/gpu/fifo/kernel_channel_group_api.h"
@@ -3323,6 +3326,8 @@ kfifoTriggerPostSchedulingEnableCallback_IMPL
             }
 
             status = pEntry->pCallback(pGpu, pEntry->pCallbackParam);
+            LogStr("NVX [OPENRM-FIFO]: callback address="); LogHex((NvU64)(NvUPtr)pEntry->pCallback);
+            LogStr(" status="); LogHex(status); LogStr("\n");
 
             if (status == NV_WARN_MORE_PROCESSING_REQUIRED)
             {
