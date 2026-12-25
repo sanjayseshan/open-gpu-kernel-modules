@@ -413,10 +413,12 @@ NvBool osBugCheckOnTimeoutEnabled(void)
     return NV_FALSE;
 }
 
+#if !defined(NVX_OPENRM_OS_XP)
 NvBool osDbgBreakpointEnabled(void)
 {
     return NV_TRUE;
 }
+#endif
 
 NvBool osIsRunningInsideVM(void)
 {
