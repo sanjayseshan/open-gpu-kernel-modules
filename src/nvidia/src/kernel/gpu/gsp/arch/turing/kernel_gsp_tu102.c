@@ -941,7 +941,6 @@ kgspHealthCheck_TU102
             LogStr(" t6=");
             LogHex(pReport->v1.riscv64GprState.t6);
             LogStr("\n");
-            bHealthy = NV_FALSE;
 
             // Watchdog timeouts do not have an XID associated with them
             // as they are not considered as errors
