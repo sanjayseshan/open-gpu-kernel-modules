@@ -46,6 +46,10 @@ NV_STATUS RmGssLegacyRpcCmd
     void      *pKernelParams  = NULL;
     NvBool     bApiLockTaken  = NV_FALSE;
 
+    /* The upstream legacy GSS control is deprecated and unavailable on XP. */
+    (void)pSecInfo; (void)pContextInternal; (void)pArgs;
+    return NV_ERR_NOT_SUPPORTED;
+
     NV_ASSERT_OR_RETURN((pArgs->cmd & RM_GSS_LEGACY_MASK),
                         NV_ERR_INVALID_STATE);
 
