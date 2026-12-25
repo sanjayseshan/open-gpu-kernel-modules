@@ -684,17 +684,28 @@ _portMemGetTracking
 void
 portMemInitialize(void)
 {
+    LogStr("NVX [OPENRM-INIT]: portMemInitialize entered.\n");
 #if PORT_MEM_TRACK_USE_CALLERINFO
+    LogStr("NVX [OPENRM-INIT]: memory caller-info init begin.\n");
     PORT_MEM_CALLERINFO_TYPE_PARAM = PORT_MEM_CALLERINFO_MAKE;
+    LogStr("NVX [OPENRM-INIT]: memory caller-info init returned.\n");
 #endif
+    LogStr("NVX [OPENRM-INIT]: memory init-count increment begin.\n");
     if (PORT_MEM_ATOMIC_INC_U32(&portMemGlobals.initCount) != 1)
         return;
+    LogStr("NVX [OPENRM-INIT]: memory init-count increment returned.\n");
 
+    LogStr("NVX [OPENRM-INIT]: main-tracking allocator field begin.\n");
     portMemGlobals.mainTracking.pAllocator = NULL;
     portMemGlobals.mainTracking.pNext = &portMemGlobals.mainTracking;
     portMemGlobals.mainTracking.pPrev = &portMemGlobals.mainTracking;
+    LogStr("NVX [OPENRM-INIT]: main-tracking list links returned.\n");
+    LogStr("NVX [OPENRM-INIT]: main-tracking counter init begin.\n");
     PORT_MEM_COUNTER_INIT(&portMemGlobals.mainTracking.counter);
+    LogStr("NVX [OPENRM-INIT]: main-tracking counter init returned.\n");
+    LogStr("NVX [OPENRM-INIT]: main-tracking counter init returned.\n");
     PORT_MEM_LIST_INIT(&portMemGlobals.mainTracking);
+    LogStr("NVX [OPENRM-INIT]: main-tracking list init returned.\n");
     LogStr("NVX [OPENRM-INIT]: memory tracking lock init begin.\n");
     PORT_MEM_LOCK_INIT(portMemGlobals.trackingLock);
     LogStr("NVX [OPENRM-INIT]: memory tracking lock init returned.\n");
