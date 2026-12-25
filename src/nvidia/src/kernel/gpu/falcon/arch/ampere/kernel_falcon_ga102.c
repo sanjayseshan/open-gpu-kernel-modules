@@ -208,7 +208,7 @@ kflcnPreResetWait_GA102
         return NV_OK;
     }
 
-    (void)osGetCurrentTick(&nvxStartNs);
+    nvxStartNs = osGetMonotonicTimeNs();
     hwcfg2 = kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_HWCFG2);
 
     if (IS_SILICON(pGpu))
@@ -226,7 +226,7 @@ kflcnPreResetWait_GA102
         {
             NvU64 nvxEndNs = 0, nvxFreq = 0;
             NvU32 nvxFallback = 0;
-            (void)osGetCurrentTick(&nvxEndNs);
+            nvxEndNs = osGetMonotonicTimeNs();
             nvx_openrm_get_time_diag(&nvxFreq, &nvxFallback);
             LogStr("NVX [OPENRM-FLCN]: PreResetWait timeout hwcfg2=");
             LogHex(hwcfg2);

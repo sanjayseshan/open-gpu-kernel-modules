@@ -377,11 +377,11 @@ kgspExecuteHsFalcon_GA102
     {
         NvU64 nvxWaitStartNs = 0, nvxWaitEndNs = 0, nvxFreq = 0;
         NvU32 nvxFallback = 0;
-        (void)osGetCurrentTick(&nvxWaitStartNs);
+        nvxWaitStartNs = osGetMonotonicTimeNs();
         status = kflcnWaitForHalt_HAL(pGpu, pKernelFlcn, GPU_TIMEOUT_DEFAULT, 0);
         if (status != NV_OK)
         {
-            (void)osGetCurrentTick(&nvxWaitEndNs);
+            nvxWaitEndNs = osGetMonotonicTimeNs();
             nvx_openrm_get_time_diag(&nvxFreq, &nvxFallback);
             LogStr("NVX [OPENRM-HSFLCN]: WaitForHalt status=");
             LogHex(status);
