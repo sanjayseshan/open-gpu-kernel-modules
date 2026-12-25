@@ -64,6 +64,9 @@ extern void NTAPI KeFlushWriteBuffer(void);
 #include "mem_mgr/mem.h"
 #include "gpu/mem_mgr/virt_mem_allocator_common.h"
 
+extern NvBool NV_API_CALL nvx_xp_os_is_gpu_accessible(OBJGPU *);
+extern void NV_API_CALL nvx_xp_os_bug_check(NvU32);
+
 /*
  * The XP port builds the shared RM with its own VideoPort-backed OS hooks.
  * Keep the upstream Unix implementations private to this translation unit:
@@ -2981,10 +2984,22 @@ NV_STATUS  osCallACPI_NVHG_ROM
 
 void osInitSystemStaticConfig(SYS_STATIC_CONFIG *pConfig)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    if (pConfig != NULL) {
+            pConfig->bIsNotebook = NV_FALSE;
+            pConfig->initialSliFlags = 0;
+            pConfig->osType = 0;
+            pConfig->bOsCCEnabled = NV_FALSE;
+            pConfig->bOsCCTdxEnabled = NV_FALSE;
+        }
+        return;
+#else
     pConfig->bIsNotebook = rm_is_system_notebook();
     pConfig->osType = nv_get_os_type();
     pConfig->bOsCCEnabled = os_cc_enabled;
     pConfig->bOsCCTdxEnabled = os_cc_tdx_enabled;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvU32 osApiLockAcquireConfigureFlags(NvU32 flags)
@@ -3824,12 +3839,18 @@ osGetGpuRailVoltage
  */
 void osBugCheck(NvU32 bugCode)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    nvx_xp_os_bug_check(bugCode);
+        return;
+#else
     if (bugCode > OS_BUG_CHECK_BUGCODE_LAST)
     {
         bugCode = OS_BUG_CHECK_BUGCODE_UNKNOWN;
     }
 
     os_bug_check(bugCode, ppOsBugCheckBugcodeStr[bugCode]);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -4281,6 +4302,13 @@ osGetSmbiosTable
     NvU32 *pVersion
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    if (ppBaseVAddr) *ppBaseVAddr = NULL;
+        if (pLength) *pLength = 0;
+        if (pNumSubTypes) *pNumSubTypes = 0;
+        if (pVersion) *pVersion = 0;
+        return NV_ERR_NOT_SUPPORTED;
+#else
     NV_STATUS status = NV_OK;
     NvU64 physSmbiosAddr = ~0ull;
     void *pMappedAddr = NULL;
@@ -4333,6 +4361,8 @@ osGetSmbiosTable
     }
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*
@@ -4548,7 +4578,14 @@ osGetIbmnpuGenregInfo
     NvU64       *pSize
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    if (pBase) *pBase = 0;
+        if (pSize) *pSize = 0;
+        return NV_ERR_NOT_SUPPORTED;
+#else
     return nv_get_ibmnpu_genreg_info(pOsGpuInfo, pBase, pSize, NULL);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*
@@ -5654,7 +5691,12 @@ osIsGpuAccessible
     OBJGPU *pGpu
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return nvx_xp_os_is_gpu_accessible(pGpu);
+#else
     return nv_is_gpu_accessible(NV_GET_NV_STATE(pGpu));
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
