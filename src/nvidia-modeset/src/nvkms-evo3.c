@@ -3089,6 +3089,31 @@ void nvEvoUpdateC3(NVDevEvoPtr pDevEvo,
             handledChannels =
                 ProcessFlipLockUpdates(pDevEvo, sd, &flipLockPin, updateState);
 
+            {
+                char message[192];
+                const NvU64 qualifying =
+                    updateState->subdev[sd].flipLockQualifyingMask;
+                const NvU64 channels = updateState->subdev[sd].channelMask;
+                nvkms_snprintf(message, sizeof(message),
+                    "sd=%u channels=%08x:%08x qualifying=%08x:%08x handled=%08x:%08x hwPin=%u\n",
+                    sd, (NvU32)(channels >> 32), (NvU32)channels,
+                    (NvU32)(qualifying >> 32), (NvU32)qualifying,
+                    (NvU32)(handledChannels >> 32), (NvU32)handledChannels,
+                    flipLockPin);
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-LOCK: ", message);
+                for (NvU32 head = 0; head < pDevEvo->numHeads; head++) {
+                    NVEvoHeadControlPtr pHC =
+                        &pDevEvo->gpus[sd].headControl[head];
+                    if (pHC->flipLock) {
+                        nvkms_snprintf(message, sizeof(message),
+                            "sd=%u head=%u flipLock=%u pin=%u\n",
+                            sd, head, pHC->flipLock, pHC->flipLockPin);
+                        nvkms_log(NVKMS_LOG_LEVEL_ERROR,
+                                  "NVX EVO-LOCK: ", message);
+                    }
+                }
+            }
+
             updateChannelMask &= ~handledChannels;
             coreInterlockMask &= ~handledChannels;
         }
