@@ -32,6 +32,10 @@
 #include <class/cl90cd.h> // NV_EVENT_BUFFER_BIND
 #include <nvdevid.h>
 
+#if defined(NVX_OPENRM_OS_XP)
+extern void NTAPI KeFlushWriteBuffer(void);
+#endif
+
 #include <nverror.h>
 #include <gpu/device/device.h>
 
@@ -2039,12 +2043,20 @@ osGetAndRefEventFromUserHandle
 
 NV_STATUS osFlushCpuCache(void)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return NV_ERR_NOT_SUPPORTED;
+#else
     return os_flush_cpu_cache_all();
+#endif
 }
 
 void osFlushCpuWriteCombineBuffer(void)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    KeFlushWriteBuffer();
+#else
     os_flush_cpu_write_combine_buffer();
+#endif
 }
 
 
