@@ -1691,6 +1691,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
     struct NvKmsRect sourceFetchRect = {0};
 
     if (!ValidateFlipChannelEvoHwState(pHwState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE main channel has zero sizes or invalid notifier/sync state");
         return FALSE;
     }
 
@@ -1707,6 +1709,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
                    pFirstSurfaceEvo->widthInPixels ||
                    pSurfaceEvo->heightInPixels !=
                    pFirstSurfaceEvo->heightInPixels) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE stereo surfaces have mismatched dimensions");
             return FALSE;
         }
 
@@ -1714,6 +1718,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
         sourceFetchRect.height = pHwState->sizeIn.height;
 
         if (!ValidateSurfaceSize(pDevEvo, pSurfaceEvo, &sourceFetchRect)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE surface size/format/pitch validation failed");
             return FALSE;
         }
 
@@ -2091,6 +2097,8 @@ NvBool nvValidateFlipEvoHwState(
 
     for (layer = 0; layer < pDevEvo->head[head].numLayers; layer++) {
         if (!ValidateCompositionDepth(pFlipState, layer)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE composition depth validation failed");
             return FALSE;
         }
 
@@ -2099,6 +2107,8 @@ NvBool nvValidateFlipEvoHwState(
                                                    &pFlipState->layer[layer],
                                                    pTimings,
                                                    pFlipState->viewPortPointIn)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                          "TRACE main layer validation failed");
                 return FALSE;
             }
         } else {
@@ -2134,6 +2144,8 @@ NvBool nvValidateFlipEvoHwState(
     }
 
     if (!ValidateHDR(pDevEvo, head, pFlipState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE HDR validation failed");
         return FALSE;
     }
 
@@ -2151,10 +2163,15 @@ NvBool nvValidateFlipEvoHwState(
 
     /* XXX NVKMS TODO: validate cursor x,y against current viewport in? */
 
-    return ValidateUsageBounds(pDevEvo,
-                               head,
-                               &pFlipState->usage,
-                               &pTimings->viewPort.possibleUsage);
+    if (!ValidateUsageBounds(pDevEvo,
+                             head,
+                             &pFlipState->usage,
+                             &pTimings->viewPort.possibleUsage)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE usage bounds validation failed");
+        return FALSE;
+    }
+    return TRUE;
 }
 
 /*
