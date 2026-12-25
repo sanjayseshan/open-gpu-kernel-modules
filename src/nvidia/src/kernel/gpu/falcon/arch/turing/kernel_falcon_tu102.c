@@ -33,6 +33,12 @@
 #include "published/turing/tu102/dev_falcon_v4.h"
 #include "published/turing/tu102/dev_fbif_v4.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#ifndef NVX_FLCN_POLL_LIMIT
+#define NVX_FLCN_POLL_LIMIT 4000000U
+#endif
+
 /*!
  * Read a Falcon register.
  *
@@ -339,20 +345,51 @@ kflcnWaitForHalt_TU102
 {
     NV_STATUS status = NV_OK;
     RMTIMEOUT timeout;
+    NvU32 nvxPolls = 0;
+    NvBool nvxSharedLogged = NV_FALSE;
 
     gpuSetTimeout(pGpu, timeoutUs, &timeout, flags);
 
+    /* Diagnostic: the poll count, not the shared thread-state deadline, decides
+     * timeout. A halted falcon is success even if the bound is reached. */
     while (!FLD_TEST_DRF(_PFALCON, _FALCON, _CPUCTL_HALTED, _TRUE,
                          kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_CPUCTL)))
     {
-        status = gpuCheckTimeout(pGpu, &timeout);
-        if (status == NV_ERR_TIMEOUT)
+        NV_STATUS nvxShared = gpuCheckTimeout(pGpu, &timeout);
+        if (nvxShared == NV_ERR_TIMEOUT && !nvxSharedLogged)
         {
-            NV_PRINTF(LEVEL_ERROR, "Timeout waiting for Falcon to halt\n");
-            DBG_BREAKPOINT();
+            nvxSharedLogged = NV_TRUE;
+            LogStr("NVX [OPENRM-HALT]: shared deadline expired polls=");
+            LogHex(nvxPolls);
+            LogStr("\n");
+        }
+        nvxPolls++;
+        if (nvxPolls > NVX_FLCN_POLL_LIMIT)
+        {
+            status = NV_ERR_TIMEOUT;
             break;
         }
         osSpinLoop();
+    }
+
+    if (status == NV_ERR_TIMEOUT)
+    {
+        if (FLD_TEST_DRF(_PFALCON, _FALCON, _CPUCTL_HALTED, _TRUE,
+                         kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_CPUCTL)))
+        {
+            LogStr("NVX [OPENRM-HALT]: halted at poll limit polls=");
+            LogHex(nvxPolls);
+            LogStr("\n");
+            status = NV_OK;
+        }
+        else
+        {
+            NV_PRINTF(LEVEL_ERROR, "Timeout waiting for Falcon to halt\n");
+            LogStr("NVX [OPENRM-HALT]: poll limit reached, not halted polls=");
+            LogHex(nvxPolls);
+            LogStr("\n");
+            DBG_BREAKPOINT();
+        }
     }
 
     return status;
