@@ -57,7 +57,6 @@ static const GPUCHILDPRESENT gpuChildrenPresent_GR102[] =
     GPU_CHILD_PRESENT(KernelFifo, 1),
     GPU_CHILD_PRESENT(KernelGmmu, 1),
     GPU_CHILD_PRESENT(KernelGraphics, 4),
-    GPU_CHILD_PRESENT(KernelHwpm, 1),
     GPU_CHILD_PRESENT(KernelMc, 1),
     GPU_CHILD_PRESENT(SwIntr, 1),
     GPU_CHILD_PRESENT(KernelPerf, 1),
@@ -66,7 +65,6 @@ static const GPUCHILDPRESENT gpuChildrenPresent_GR102[] =
     GPU_CHILD_PRESENT(OBJGRIDDISPLAYLESS, 1),
     GPU_CHILD_PRESENT(KernelGsp, 1),
     GPU_CHILD_PRESENT(KernelSec2, 1),
-    GPU_CHILD_PRESENT(Spdm, 1),
     GPU_CHILD_PRESENT(TdispMgr, 1),
     GPU_CHILD_PRESENT(KernelOob, 1),
 };
