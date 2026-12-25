@@ -35,6 +35,8 @@
 #include "tls/tls.h"
 #include "core/thread_state.h"
 #include "gpu_mgr/gpu_mgr.h"
+extern void NvxOpenRmGpuLockReleased(void);
+
 #include "resource_desc.h"
 
 typedef struct
@@ -624,6 +626,7 @@ rmapiLockRelease(void)
     }
 
     tlsEntryRelease(g_RmApiLock.tlsEntryId);
+    NvxOpenRmGpuLockReleased();
 }
 
 NvBool
