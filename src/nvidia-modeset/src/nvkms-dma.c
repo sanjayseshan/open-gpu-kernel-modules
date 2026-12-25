@@ -36,6 +36,8 @@ extern void nvx_nvkms_diag_evo_fault(const NvU32 *words, NvU32 count,
 #define NV_DMA_PUSHER_CHASE_PAD 5
 #define NV_EVO_NOTIFIER_SHORT_TIMEOUT_USEC 3000000 // 3 seconds
 
+extern NvBool nvx_nvkms_sync_evo_dma(void *address, NvU32 bytes);
+
 static void EvoCoreKickoff(NVDmaBufferEvoPtr push_buffer, NvU32 putOffset);
 
 static void nvxTraceEvoUpdateRange(const NvU32 *words,
@@ -79,6 +81,21 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
         nvxTraceEvoUpdateRange(p->base, 0, putOffset);
     } else {
         nvxTraceEvoUpdateRange(p->base, p->put_offset, putOffset);
+    }
+
+    /* Upstream's sfence orders CPU stores but does not write back dirty
+     * cached XP MDL lines. Publish the exact newly-written ring ranges before
+     * advancing PUT; retain upstream's BAR1 copy and its own sync path. */
+    if (!p->dma.isBar1Mapping) {
+        if (putOffset < p->put_offset) {
+            if (!nvx_nvkms_sync_evo_dma(p->base + p->put_offset,
+                                       p->offset_max - p->put_offset) ||
+                !nvx_nvkms_sync_evo_dma(p->base, putOffset))
+                return;
+        } else if (!nvx_nvkms_sync_evo_dma(p->base + p->put_offset,
+                                           putOffset - p->put_offset)) {
+            return;
+        }
     }
 
     EvoCoreKickoff(p, putOffset);
