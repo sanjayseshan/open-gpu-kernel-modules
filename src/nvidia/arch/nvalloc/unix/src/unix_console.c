@@ -76,6 +76,7 @@ RmSaveDisplayState
     OBJGPU *pGpu
 )
 {
+#if !defined(NVX_OPENRM_OS_XP)
     nv_state_t     *nv             = NV_GET_NV_STATE(pGpu);
     nv_priv_t      *nvp            = NV_GET_NV_PRIV(nv);
     RM_API         *pRmApi         = rmapiGetInterface(RMAPI_GPU_LOCK_INTERNAL);
@@ -126,6 +127,8 @@ RmSaveDisplayState
 
 done:
     os_enable_console_access();
+
+#endif /* !NVX_OPENRM_OS_XP */
 }
 
 static void RmRestoreDisplayState
@@ -133,6 +136,7 @@ static void RmRestoreDisplayState
     OBJGPU *pGpu
 )
 {
+#if !defined(NVX_OPENRM_OS_XP)
     nv_state_t     *nv             = NV_GET_NV_STATE(pGpu);
     nv_priv_t      *nvp            = NV_GET_NV_PRIV(nv);
     RM_API         *pRmApi         = rmapiGetInterface(RMAPI_GPU_LOCK_INTERNAL);
@@ -204,6 +208,8 @@ done:
     {
     }
     os_enable_console_access();
+
+#endif /* !NVX_OPENRM_OS_XP */
 }
 
 static void
@@ -250,6 +256,10 @@ rm_save_low_res_mode
     nv_state_t *pNv
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)sp; (void)pNv;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     THREAD_STATE_NODE threadState;
     OBJGPU *pGpu = NV_GET_NV_PRIV_PGPU(pNv);
     void *fp;
@@ -263,6 +273,8 @@ rm_save_low_res_mode
     NV_EXIT_RM_RUNTIME(sp,fp);
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS
@@ -272,6 +284,10 @@ deviceCtrlCmdOsUnixVTSwitch_IMPL
     NV0080_CTRL_OS_UNIX_VT_SWITCH_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pDevice; (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     OBJGPU     *pGpu = GPU_RES_GET_GPU(pDevice);
     nv_state_t *nv   = NV_GET_NV_STATE(pGpu);
     NvBool      hires;
@@ -313,6 +329,8 @@ deviceCtrlCmdOsUnixVTSwitch_IMPL
         NV_PRINTF(LEVEL_INFO,"%s: Failed to acquire GPU lock",  __FUNCTION__);
     }
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS deviceCtrlCmdOsUnixVTGetFBInfo_IMPL
@@ -321,6 +339,10 @@ NV_STATUS deviceCtrlCmdOsUnixVTGetFBInfo_IMPL
     NV0080_CTRL_OS_UNIX_VT_GET_FB_INFO_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pDevice; (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     OBJGPU     *pGpu = GPU_RES_GET_GPU(pDevice);
     NvBool bContinue = NV_TRUE;
 
@@ -366,6 +388,8 @@ NV_STATUS deviceCtrlCmdOsUnixVTGetFBInfo_IMPL
     }
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 
