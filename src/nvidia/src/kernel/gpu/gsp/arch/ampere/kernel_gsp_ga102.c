@@ -204,6 +204,7 @@ kgspBootstrapRiscvOSEarly_GA102
     }
 
     kgspPopulateGspRmInitArgs(pGpu, pKernelGsp, NULL);
+    LogStr("NVX [OPENRM-GSP-BOOT]: init args populated.\n");
 
     {
         MESSAGE_QUEUE_INIT_ARGUMENTS *pQueueArgs =
@@ -237,20 +238,34 @@ kgspBootstrapRiscvOSEarly_GA102
         }
     }
 
-    NV_ASSERT_OK_OR_RETURN(_kgspResetIntoRiscv(pGpu, pKernelGsp));
+    LogStr("NVX [OPENRM-GSP-BOOT]: reset into RISC-V begin.\n");
+    status = _kgspResetIntoRiscv(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP-BOOT]: reset into RISC-V status=");
+    LogHex(status);
+    LogStr("\n");
+    if (status != NV_OK)
+        goto exit;
 
     //
     // Stuff the message queue with async init messages that will be run
     // before OBJGPU is created.
     //
+    LogStr("NVX [OPENRM-GSP-BOOT]: system-info RPC begin.\n");
     NV_RM_RPC_GSP_SET_SYSTEM_INFO(pGpu, status);
+    LogStr("NVX [OPENRM-GSP-BOOT]: system-info RPC status=");
+    LogHex(status);
+    LogStr("\n");
     if (status != NV_OK)
     {
         NV_ASSERT_OK_FAILED("NV_RM_RPC_GSP_SET_SYSTEM_INFO", status);
         goto exit;
     }
 
+    LogStr("NVX [OPENRM-GSP-BOOT]: registry RPC begin.\n");
     NV_RM_RPC_SET_REGISTRY(pGpu, status);
+    LogStr("NVX [OPENRM-GSP-BOOT]: registry RPC status=");
+    LogHex(status);
+    LogStr("\n");
     if (status != NV_OK)
     {
         NV_ASSERT_OK_FAILED("NV_RM_RPC_SET_REGISTRY", status);
@@ -259,6 +274,7 @@ kgspBootstrapRiscvOSEarly_GA102
 
     // First times setup of libos init args
     kgspSetupLibosInitArgs(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP-BOOT]: LibOS init args prepared.\n");
 
     _nvxTraceGspMemdesc("LibOS init arguments",
                         pKernelGsp->pLibosInitArgumentsDescriptor);
@@ -313,6 +329,7 @@ kgspBootstrapRiscvOSEarly_GA102
 
     // Fb configuration is done so setup libos arg list
     kgspProgramLibosBootArgsAddr_HAL(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP-BOOT]: LibOS boot args address programmed.\n");
 
     // Execute Scrubber if needed
     if (pKernelGsp->pScrubberUcode != NULL)
@@ -325,8 +342,12 @@ kgspBootstrapRiscvOSEarly_GA102
     RM_RISCV_UCODE_DESC *pRiscvDesc = pKernelGsp->pGspRmBootUcodeDesc;
 
     {
+        LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load begin.\n");
         status = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
             memdescGetPhysAddr(pKernelGsp->pWprMetaDescriptor, AT_GPU, 0));
+        LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load status=");
+        LogHex(status);
+        LogStr("\n");
         if (status != NV_OK)
         {
             NV_PRINTF(LEVEL_ERROR, "failed to execute Booter Load (ucode for initial boot): 0x%x\n", status);
@@ -338,6 +359,7 @@ kgspBootstrapRiscvOSEarly_GA102
     kflcnRegWrite_HAL(pGpu, pKernelFalcon, NV_PFALCON_FALCON_OS, pRiscvDesc->appVersion);
 
     // Ensure the CPU is started
+    LogStr("NVX [OPENRM-GSP-BOOT]: RISC-V active check begin.\n");
     if (kflcnIsRiscvActive_HAL(pGpu, pKernelFalcon))
     {
         NV_PRINTF(LEVEL_INFO, "GSP ucode loaded and RISCV started.\n");
@@ -352,15 +374,28 @@ kgspBootstrapRiscvOSEarly_GA102
     NV_PRINTF(LEVEL_INFO, "Waiting for GSP fw RM to be ready...\n");
 
     // Link the status queue.
-    NV_ASSERT_OK_OR_GOTO(status, GspStatusQueueInit(pGpu, &pKernelGsp->pRpc->pMessageQueueInfo),
-                          exit);
+    LogStr("NVX [OPENRM-GSP-BOOT]: status queue link begin.\n");
+    status = GspStatusQueueInit(pGpu, &pKernelGsp->pRpc->pMessageQueueInfo);
+    LogStr("NVX [OPENRM-GSP-BOOT]: status queue link status=");
+    LogHex(status);
+    LogStr("\n");
+    if (status != NV_OK)
+        goto exit;
 
-    NV_ASSERT_OK_OR_GOTO(status, kgspWaitForRmInitDone(pGpu, pKernelGsp),
-                          exit);
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM ready wait begin.\n");
+    status = kgspWaitForRmInitDone(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM ready wait status=");
+    LogHex(status);
+    LogStr("\n");
+    if (status != NV_OK)
+        goto exit;
 
     NV_PRINTF(LEVEL_INFO, "GSP FW RM ready.\n");
 
 exit:
+    LogStr("NVX [OPENRM-GSP-BOOT]: GA102 early bootstrap exit status=");
+    LogHex(status);
+    LogStr("\n");
     NV_ASSERT(status == NV_OK);
 
     return status;
