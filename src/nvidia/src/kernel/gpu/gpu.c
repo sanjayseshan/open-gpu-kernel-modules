@@ -2863,6 +2863,9 @@ gpuStatePostLoad
     }
     rmStatus = gpuFabricProbeStart(pGpu, &pGpu->pGpuFabricProbeInfoKernel);
     LogStr("NVX [OPENRM-POSTLOAD]: gpuFabricProbeStart returned="); LogHex(rmStatus); LogStr("\n");
+    // Fabric probing is optional when the NVLink/fabric module is disabled.
+    if (rmStatus == NV_ERR_NOT_SUPPORTED)
+        rmStatus = NV_OK;
     NV_ASSERT_OR_GOTO(rmStatus == NV_OK, gpuStatePostLoad_exit);
 
 gpuStatePostLoad_exit:
