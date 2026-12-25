@@ -31,6 +31,9 @@
 #include "kernel/gpu/fifo/kernel_fifo.h"
 #include "gpu/timer/objtmr.h"
 #include "gpu/mem_mgr/mem_desc.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
 #include "kernel/gpu/intr/intr.h"
 
 #include "gpu/mem_mgr/channel_utils.h"
@@ -172,18 +175,25 @@ scrubberConstruct
         if ((pConfCompute != NULL) &&
             (pConfCompute->getProperty(pCC, PDB_PROP_CONFCOMPUTE_CC_FEATURE_ENABLED)))
         {
-            NV_ASSERT_OK_OR_GOTO(status, objCreate(&pScrubber->pSec2Utils, pHeap, Sec2Utils, pGpu, pKernelMIGGPUInstance),
-               destroyscrublist);
+            status = objCreate(&pScrubber->pSec2Utils, pHeap, Sec2Utils, pGpu, pKernelMIGGPUInstance);
+            LogStr("NVX [OPENRM-SCRUB]: Sec2Utils create status="); LogHex(status); LogStr("\n");
+            if (status != NV_OK)
+                goto destroyscrublist;
             pScrubber->bIsEngineTypeSec2 = NV_TRUE;
         }
         else
         {
-            NV_ASSERT_OK_OR_GOTO(status, objCreate(&pScrubber->pCeUtils, pHeap, CeUtils, pGpu, pKernelMIGGPUInstance, &ceUtilsAllocParams),
-               destroyscrublist);
+            status = objCreate(&pScrubber->pCeUtils, pHeap, CeUtils, pGpu, pKernelMIGGPUInstance, &ceUtilsAllocParams);
+            LogStr("NVX [OPENRM-SCRUB]: CeUtils create status="); LogHex(status); LogStr("\n");
+            if (status != NV_OK)
+                goto destroyscrublist;
 
             pScrubber->bIsEngineTypeSec2 = NV_FALSE;
         }
-        NV_ASSERT_OK_OR_GOTO(status, pmaRegMemScrub(pPma, pScrubber), destroyscrublist);
+        status = pmaRegMemScrub(pPma, pScrubber);
+        LogStr("NVX [OPENRM-SCRUB]: pmaRegMemScrub status="); LogHex(status); LogStr("\n");
+        if (status != NV_OK)
+            goto destroyscrublist;
     }
 
     return status;
