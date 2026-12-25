@@ -29,6 +29,10 @@
 
 #include "class/clc361.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_DB_TRACE(label, value) do { LogStr("NVX [OPENRM-DB]: " label "="); LogHex((unsigned long long)(value)); LogStr("\n"); } while (0)
+
 NV_STATUS
 memmgrScrubMapDoorbellRegion_GV100
 (
@@ -41,6 +45,7 @@ memmgrScrubMapDoorbellRegion_GV100
     RM_API    *pRmApi = rmapiGetInterface(RMAPI_GPU_LOCK_INTERNAL);
 
     // GSPTODO: disable doorbell region scrubbing for now
+    NVX_DB_TRACE("platform-gsp", RMCFG_FEATURE_PLATFORM_GSP);
     if (RMCFG_FEATURE_PLATFORM_GSP)
         return NV_OK;
 
@@ -52,6 +57,7 @@ memmgrScrubMapDoorbellRegion_GV100
                                      VOLTA_USERMODE_A,
                                      NULL,
                                      0);
+    NVX_DB_TRACE("alloc-usermode", status);
     if (status != NV_OK)
         goto exit;
 
@@ -64,6 +70,7 @@ memmgrScrubMapDoorbellRegion_GV100
                               NVC361_NV_USERMODE__SIZE,
                               (void**)(&pChannel->pDoorbellRegion),
                               DRF_DEF(OS33, _FLAGS, _ACCESS, _WRITE_ONLY));
+    NVX_DB_TRACE("map-usermode", status);
     if (status != NV_OK)
     {
         pRmApi->Free(pRmApi, pChannel->hClient, pChannel->doorbellRegionHandle);
