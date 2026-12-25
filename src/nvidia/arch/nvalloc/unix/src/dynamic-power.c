@@ -528,6 +528,11 @@ subdeviceCtrlCmdOsUnixAudioDynamicPower_IMPL
     NV2080_CTRL_OS_UNIX_AUDIO_DYNAMIC_POWER_PARAMS *pParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pSubdevice;
+    (void)pParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     OBJGPU *pGpu = GPU_RES_GET_GPU(pSubdevice);
 
     /*
@@ -544,6 +549,8 @@ subdeviceCtrlCmdOsUnixAudioDynamicPower_IMPL
     nv_audio_dynamic_power(NV_GET_NV_STATE(pGpu));
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -834,6 +841,22 @@ void NV_API_CALL rm_init_dynamic_power_management(
     NvBool bPr3AcpiMethodPresent
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    nv_priv_t *nvp = NV_GET_NV_PRIV(nv);
+    void *fp;
+    (void)bPr3AcpiMethodPresent;
+
+    NV_ENTER_RM_RUNTIME(sp,fp);
+    if (nvp != NULL)
+    {
+        portMemSet(&nvp->dynamic_power, 0, sizeof(nvp->dynamic_power));
+        nvp->dynamic_power.mode = NV_DYNAMIC_PM_NEVER;
+        nvp->dynamic_power.refcount = 1;
+        nvp->dynamic_power.state = NV_DYNAMIC_POWER_STATE_IN_USE;
+    }
+    nv->console_device = NV_FALSE;
+    NV_EXIT_RM_RUNTIME(sp,fp);
+#else
     nv_priv_t *nvp = NV_GET_NV_PRIV(nv);
     NvU32 option   = NV_REG_DYNAMIC_POWER_MANAGEMENT_NEVER;
     NvU32 gcOffMaxFbSizeMb;
@@ -955,6 +978,8 @@ void NV_API_CALL rm_init_dynamic_power_management(
                                       NV_DYNAMIC_POWER_STATE_IN_USE);
 done:
     NV_EXIT_RM_RUNTIME(sp,fp);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -969,6 +994,12 @@ void NV_API_CALL rm_cleanup_dynamic_power_management(
     nv_state_t *nv
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    void *fp;
+    (void)nv;
+    NV_ENTER_RM_RUNTIME(sp,fp);
+    NV_EXIT_RM_RUNTIME(sp,fp);
+#else
     nv_priv_t *nvp = NV_GET_NV_PRIV(nv);
     void *fp;
     NvBool ret;
@@ -1013,6 +1044,8 @@ void NV_API_CALL rm_cleanup_dynamic_power_management(
     }
 
     NV_EXIT_RM_RUNTIME(sp,fp);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -1065,6 +1098,12 @@ os_ref_dynamic_power(
     nv_dynamic_power_mode_t mode
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)nv;
+    (void)mode;
+    /* XP keeps the adapter powered; no runtime-PM wake transition is needed. */
+    return NV_OK;
+#else
     nv_priv_t *nvp = NV_GET_NV_PRIV(nv);
     NV_STATUS status = NV_OK;
     NvS32 ref;
@@ -1145,6 +1184,8 @@ os_ref_dynamic_power(
     releaseDynamicPowerMutex(nvp);
 
     return status;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
@@ -1193,6 +1234,11 @@ os_unref_dynamic_power(
     nv_dynamic_power_mode_t mode
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)nv;
+    (void)mode;
+    /* XP keeps the adapter powered; no runtime-PM idle transition is needed. */
+#else
     nv_priv_t *nvp = NV_GET_NV_PRIV(nv);
     NvS32 ref;
 
@@ -1243,6 +1289,8 @@ os_unref_dynamic_power(
     }
 
     releaseDynamicPowerMutex(nvp);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*!
