@@ -43,6 +43,10 @@
 #define NV_P2060_FRAMERATE_POLL_MAX_RETRIES   10U
 #define NV_P2060_FRAMERATE_POLL_INTERVAL_MS   50U
 
+#if defined(NVX_OPENRM_OS_XP)
+/* mingw ctype's _CONTROL collides with NVIDIA's DRF field token. */
+#undef _CONTROL
+#endif
 /*
  * statics
  */
