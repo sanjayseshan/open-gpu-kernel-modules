@@ -1110,6 +1110,8 @@ AssignProposedModeSetHwState(NVDevEvoRec *pDevEvo,
                                     pRequestHead,
                                     &pProposedApiHead->timings,
                                     &pProposedApiHead->infoFrame.ctrl)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                          "TRACE nvGetHwModeTimings rejected requested timing");
                 pReply->disp[sd].head[apiHead].status =
                     NVKMS_SET_MODE_ONE_HEAD_STATUS_INVALID_MODE;
                 ret = FALSE;
@@ -1133,6 +1135,8 @@ AssignProposedModeSetHwState(NVDevEvoRec *pDevEvo,
 
             if (!GetColorSpaceAndColorRange(pDispEvo, pRequestHead,
                                             pProposedApiHead)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                          "TRACE GetColorSpaceAndColorRange rejected request");
                 pReply->disp[sd].head[apiHead].status =
                     NVKMS_SET_MODE_ONE_HEAD_STATUS_INVALID_MODE;
                 ret = FALSE;
@@ -1239,6 +1243,8 @@ AssignProposedModeSetHwState(NVDevEvoRec *pDevEvo,
                 if (!nvEvoGetSingleTileHwModeTimings(&pProposedApiHead->timings,
                                                      numTiles,
                                                      &pProposedHead->timings)) {
+                    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                              "TRACE nvEvoGetSingleTileHwModeTimings rejected request");
                     status = NVKMS_SET_MODE_ONE_HEAD_STATUS_INVALID_MODE;
                     break;
                 }
@@ -1284,6 +1290,8 @@ AssignProposedModeSetHwState(NVDevEvoRec *pDevEvo,
                                       &pProposedApiHead->modeValidationParams,
                                       &pProposedPrimaryHead->hdmiFrlConfig,
                                       &pProposedApiHead->dscInfo)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                          "TRACE nvHdmiFrlQueryConfig rejected request");
                 pReply->disp[sd].head[apiHead].status =
                     NVKMS_SET_MODE_ONE_HEAD_STATUS_INVALID_MODE;
                 ret = FALSE;
