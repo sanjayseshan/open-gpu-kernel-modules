@@ -3692,6 +3692,7 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
 
     /* From this point, we should not fail. */
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4a: stereo-state update begin");
     /*
      * Disable stereo pin during console restore or modeset owner changes.
      */
@@ -3708,17 +3709,25 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
         }
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4b: stereo-state update complete");
+
     /*
      * Tear down any existing headSurface config, restoring the pre-headSurface
      * config.  This must be done before fliplock is potentially re-enabled
      * during nvEvoLockStatePostModeset below.
      */
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4c: head-surface stop begin");
     nvHsConfigStop(pDevEvo, &pWorkArea->hsConfig);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4c: head-surface stop complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4d: cancel post-flip timer begin");
     nvEvoCancelPostFlipIMPTimer(pDevEvo);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4d: cancel post-flip timer complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5: begin modeset RM calls");
     BeginEndModeset(pDevEvo, pProposed, BEGIN_MODESET);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5: begin modeset RM calls complete");
 
     nvEvoLockStatePreModeset(pDevEvo, &dispNeedsEarlyUpdate, &pWorkArea->earlyUpdateState);
 
