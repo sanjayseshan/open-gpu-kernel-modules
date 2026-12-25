@@ -1945,7 +1945,7 @@ NvBool RmInitAdapter(
         if (pSCI->computeBranding != COMPUTE_BRANDING_TYPE_TESLA &&
             ((pGpu->idInfo.PCIDeviceID >> 16) & 0xffff) != NV_PCI_DEVID_DEVICE_PG189_SKU600)
         {
-            NvU32 data = NV_REG_OPENRM_ENABLE_UNSUPPORTED_GPUS_DEFAULT;
+            NvU32 data = NV_REG_OPENRM_ENABLE_UNSUPPORTED_GPUS_ENABLE;
             RmReadRegistryDword(nv, NV_REG_OPENRM_ENABLE_UNSUPPORTED_GPUS, &data);
 
             if (data == NV_REG_OPENRM_ENABLE_UNSUPPORTED_GPUS_DISABLE)
