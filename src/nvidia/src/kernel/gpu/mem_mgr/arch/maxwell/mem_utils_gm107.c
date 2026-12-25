@@ -734,6 +734,7 @@ memmgrMemUtilsChannelInitialize_GM107
 
     rmStatus = pRmApi->Map(pRmApi, &mapDmaParams);
 
+    NVX_MU_TRACE("map-pushbuffer", rmStatus);
     pChannel->pbGpuVA = mapDmaParams.dmaOffset;
 
     // map the error notifier
@@ -747,6 +748,7 @@ memmgrMemUtilsChannelInitialize_GM107
 
     rmStatus = pRmApi->Map(pRmApi, &mapDmaParams);
 
+    NVX_MU_TRACE("map-notifier", rmStatus);
     pChannel->pbGpuNotifierVA = mapDmaParams.dmaOffset;
 
     NV_CHECK_OK_OR_GOTO(
@@ -1202,7 +1204,9 @@ _memUtilsAllocateChannel
         goto free_params;
     }
 
+    NVX_MU_TRACE("alloc-ch-pre-unlock", 0);
     rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
+    NVX_MU_TRACE("alloc-ch-unlocked", 0);
 
     if (pChannel->bClientUserd)
     {
@@ -1225,6 +1229,7 @@ _memUtilsAllocateChannel
                                                    DRF_DEF(_KERNELCHANNEL, _ALLOC_INTERNALFLAGS, _GSP_OWNED, _YES);
     }
 
+    NVX_MU_TRACE("alloc-ch-rmapi", hClass);
     NV_ASSERT_OK_OR_CAPTURE_FIRST_ERROR(
         rmStatus,
         pRmApi->AllocWithHandle(pRmApi,
@@ -1236,6 +1241,7 @@ _memUtilsAllocateChannel
                                 sizeof(*pChannelGPFIFOAllocParams)));
 
 reacquire_lock:
+    NVX_MU_TRACE("alloc-ch-done", rmStatus);
     NV_ASSERT_OK_OR_CAPTURE_FIRST_ERROR(rmStatus,
                                         rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_MEM));
 free_params:
