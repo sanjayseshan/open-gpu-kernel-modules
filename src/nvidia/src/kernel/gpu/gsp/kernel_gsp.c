@@ -84,6 +84,9 @@
 #include "g_all_dcl_pb.h"
 #include "lib/protobuf/prb.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #define RPC_STRUCTURES
 #define RPC_GENERIC_UNION
 #include "g_rpc-structures.h"
@@ -4134,7 +4137,9 @@ _kgspInitRpcInfrastructure
     NV_STATUS nvStatus = NV_OK;
     MESSAGE_QUEUE_COLLECTION *pMQCollection = NULL;
 
+    LogStr("NVX [OPENRM-GSP]: message queue initialization begin.\n");
     nvStatus = GspMsgQueuesInit(pGpu, &pMQCollection);
+    LogStr("NVX [OPENRM-GSP]: message queue initialization status="); LogHex(nvStatus); LogStr("\n");
     if (nvStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "GspMsgQueueInit failed\n");
@@ -4144,9 +4149,11 @@ _kgspInitRpcInfrastructure
     pKernelGsp->pMQCollection = pMQCollection;
 
     // Init RM RPC object
+    LogStr("NVX [OPENRM-GSP]: RM RPC construction begin.\n");
     nvStatus = _kgspConstructRpcObject(pGpu, pKernelGsp,
                                        &pMQCollection->rpcQueues[RPC_TASK_RM_QUEUE_IDX],
                                        &pKernelGsp->pRpc);
+    LogStr("NVX [OPENRM-GSP]: RM RPC construction status="); LogHex(nvStatus); LogStr("\n");
     if (nvStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "init task RM RPC infrastructure failed\n");
@@ -5892,9 +5899,12 @@ kgspConstructEngine_IMPL
     _kgspReadRegkeyOverrides(pGpu, pKernelGsp);
 
     kgspConfigureFalcon_HAL(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP]: Falcon configuration returned.\n");
 
     // Init RPC objects used to communicate with GSP.
+    LogStr("NVX [OPENRM-GSP]: RPC infrastructure begin.\n");
     nvStatus = _kgspInitRpcInfrastructure(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP]: RPC infrastructure status="); LogHex(nvStatus); LogStr("\n");
     if (nvStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "init RPC infrastructure failed\n");
@@ -5905,7 +5915,9 @@ kgspConstructEngine_IMPL
     portMemSet(&pKernelGsp->gspStaticInfo, 0,
                sizeof(pKernelGsp->gspStaticInfo));
 
+    LogStr("NVX [OPENRM-GSP]: boot argument allocation begin.\n");
     nvStatus = kgspAllocBootArgs_HAL(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP]: boot argument allocation status="); LogHex(nvStatus); LogStr("\n");
     if (nvStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "boot arg alloc failed: 0x%x\n", nvStatus);
@@ -6695,8 +6707,10 @@ kgspInitRm_IMPL
     {
         if (pKernelGsp->pBooterLoadUcode == NULL)
         {
+    LogStr("NVX [OPENRM-GSP-BOOT]: booter load firmware allocation begin.\n");
             status = kgspAllocateBooterLoadUcodeImage(pGpu, pKernelGsp,
                                                       &pKernelGsp->pBooterLoadUcode);
+    LogStr("NVX [OPENRM-GSP-BOOT]: booter load firmware allocation status="); LogHex(status); LogStr("\n");
             if (status != NV_OK)
             {
                 NV_PRINTF(LEVEL_ERROR, "failed to allocate Booter Load ucode: 0x%x\n", status);
@@ -6706,8 +6720,10 @@ kgspInitRm_IMPL
 
         if (pKernelGsp->pBooterUnloadUcode == NULL)
         {
+    LogStr("NVX [OPENRM-GSP-BOOT]: booter unload firmware allocation begin.\n");
             status = kgspAllocateBooterUnloadUcodeImage(pGpu, pKernelGsp,
                                                         &pKernelGsp->pBooterUnloadUcode);
+    LogStr("NVX [OPENRM-GSP-BOOT]: booter unload firmware allocation status="); LogHex(status); LogStr("\n");
             if (status != NV_OK)
             {
                 NV_PRINTF(LEVEL_ERROR, "failed to allocate Booter Unload ucode: 0x%x\n", status);
@@ -6717,7 +6733,9 @@ kgspInitRm_IMPL
     }
 
     // Prepare boot binary image.
+    LogStr("NVX [OPENRM-GSP-BOOT]: boot binary preparation begin.\n");
     status = kgspPrepareBootBinaryImage(pGpu, pKernelGsp);
+    LogStr("NVX [OPENRM-GSP-BOOT]: boot binary preparation status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "Error preparing boot binary image\n");
@@ -6725,7 +6743,9 @@ kgspInitRm_IMPL
     }
 
     // Prepare GSP-RM image.
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM image preparation begin.\n");
     status = _kgspPrepareGspRmBinaryImage(pGpu, pKernelGsp, pGspFw);
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM image preparation status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "Error preparing GSP-RM image\n");
@@ -6741,12 +6761,14 @@ kgspInitRm_IMPL
     }
 
     NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, _kgspInitLibosLogDecoder(pGpu, pKernelGsp, pGspFw), done);
+    LogStr("NVX [OPENRM-GSP-BOOT]: libos log decoder initialization status="); LogHex(status); LogStr("\n");
 
     NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, nvlogRegisterFlushCb(kgspNvlogFlushCb, pKernelGsp), done);
 
     // Reset thread state timeout and wait for GFW_BOOT OK status
     threadStateResetTimeout(pGpu);
     NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, kgspWaitForGfwBootOk_HAL(pGpu, pKernelGsp), done);
+    LogStr("NVX [OPENRM-GSP-BOOT]: GFW boot ready wait status="); LogHex(status); LogStr("\n");
 
     //
     // Set the GPU time to the wall-clock time after GFW boot is complete
@@ -6827,7 +6849,9 @@ kgspInitRm_IMPL
         // Depending on where and when the error occurred, subsequent boot
         // attempts may fail.
         //
+        LogStr("NVX [OPENRM-GSP-BOOT]: GSP-RM boot attempt begin.\n");
         status = _kgspBootGspRm(pGpu, pKernelGsp, pGspFw, &gpusLockedMask, &bRetry);
+        LogStr("NVX [OPENRM-GSP-BOOT]: GSP-RM boot attempt status="); LogHex(status); LogStr("\n");
 
         //
         // _kgspBootGspRm() may temporarily release locks to facilitate parallel GSP bootstrap on
