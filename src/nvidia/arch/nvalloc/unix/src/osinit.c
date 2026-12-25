@@ -2370,8 +2370,14 @@ NvBool RmInitAdapter(
 
     // initialize the watchdog (disabled by default)
     LogStr("NVX [OPENRM-INIT]: watchdog init begin.\n");
+#if defined(NVX_OPENRM_OS_XP)
+    // XP has no RM watchdog timer backend. Upstream treats this feature as
+    // optional and explicitly accepts NV_ERR_NOT_SUPPORTED here.
+    status.rmStatus = NV_ERR_NOT_SUPPORTED;
+#else
     status.rmStatus = GPU_GET_KERNEL_WATCHDOG(pGpu) != NULL ? kwdtWatchdogInit_HAL(pGpu, GPU_GET_KERNEL_WATCHDOG(pGpu)) :
                                           NV_ERR_NOT_SUPPORTED;
+#endif
     LogStr("NVX [OPENRM-INIT]: watchdog init returned=");
     LogHex(status.rmStatus); LogStr("\n");
     if (status.rmStatus == NV_OK)
