@@ -487,13 +487,19 @@ void nvDoIMPUpdateEvo(NVDispEvoPtr pDispEvo,
     NVDevEvoPtr pDevEvo = pDispEvo->pDevEvo;
 
     // IMP pre-modeset
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE pre-IMP begin");
     pDevEvo->hal->PrePostIMP(pDispEvo, TRUE /* isPre */);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE pre-IMP complete");
 
     // Do the update
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE core update/kickoff begin");
     nvEvoUpdateAndKickOff(pDispEvo, TRUE, updateState, TRUE /* releaseElv */);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE core update/kickoff complete");
 
     // IMP post-modeset
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE post-IMP begin");
     pDevEvo->hal->PrePostIMP(pDispEvo, FALSE /* isPre */);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS IMP: ", "TRACE post-IMP complete");
 }
 
 /*!
