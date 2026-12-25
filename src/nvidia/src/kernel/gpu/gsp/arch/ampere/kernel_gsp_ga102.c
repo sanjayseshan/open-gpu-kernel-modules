@@ -228,13 +228,22 @@ kgspBootstrapRiscvOSEarly_GA102
 
     {
         // Execute FWSEC to setup FRTS if we have a FRTS region
-        if (kgspGetFrtsSize_HAL(pGpu, pKernelGsp) > 0)
+        NvU32 frtsSize = kgspGetFrtsSize_HAL(pGpu, pKernelGsp);
+        if (frtsSize > 0)
         {
+            LogStr("NVX [OPENRM-GSP-BOOT]: FWSEC FRTS begin frtsSize=");
+            LogHex(frtsSize);
+            LogStr(" frtsOffset=");
+            LogHex(pKernelGsp->pWprMeta->frtsOffset);
+            LogStr("\n");
             kflcnReset_HAL(pGpu, pKernelFalcon);
 
-            NV_ASSERT_OK_OR_GOTO(status,
-                kgspExecuteFwsecFrts_HAL(pGpu, pKernelGsp, pKernelGsp->pFwsecUcode,
-                                        pKernelGsp->pWprMeta->frtsOffset), exit);
+            status = kgspExecuteFwsecFrts_HAL(pGpu, pKernelGsp, pKernelGsp->pFwsecUcode,
+                                              pKernelGsp->pWprMeta->frtsOffset);
+            LogStr("NVX [OPENRM-GSP-BOOT]: FWSEC FRTS status=");
+            LogHex(status);
+            LogStr("\n");
+            NV_ASSERT_OK_OR_GOTO(status, status, exit);
         }
     }
 
