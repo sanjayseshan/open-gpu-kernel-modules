@@ -3044,7 +3044,25 @@ RmAllocEvoChannel(NVDevEvoPtr pDevEvo,
     buffer->put_offset   = 0;
     buffer->pDevEvo      = pDevEvo;
 
+    {
+        char message[160];
+        nvkms_snprintf(message, sizeof(message),
+            "before HAL InitChannel class=0x%08x instance=%u mask=%08x:%08x\n",
+            pChannel->hwclass, pChannel->instance,
+            (NvU32)(pChannel->channelMask >> 32),
+            (NvU32)pChannel->channelMask);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", message);
+    }
     pDevEvo->hal->InitChannel(pDevEvo, pChannel);
+    {
+        char message[160];
+        nvkms_snprintf(message, sizeof(message),
+            "after HAL InitChannel class=0x%08x instance=%u mask=%08x:%08x\n",
+            pChannel->hwclass, pChannel->instance,
+            (NvU32)(pChannel->channelMask >> 32),
+            (NvU32)pChannel->channelMask);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", message);
+    }
 
     return pChannel;
 
