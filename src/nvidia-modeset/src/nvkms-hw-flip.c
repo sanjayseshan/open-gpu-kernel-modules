@@ -1212,6 +1212,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
     struct NvKmsRect sourceFetchRect = {0};
 
     if (!ValidateFlipChannelEvoHwState(pHwState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE main channel has zero sizes or invalid notifier/sync state");
         return FALSE;
     }
 
@@ -1228,6 +1230,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
                    pFirstSurfaceEvo->widthInPixels ||
                    pSurfaceEvo->heightInPixels !=
                    pFirstSurfaceEvo->heightInPixels) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE stereo surfaces have mismatched dimensions");
             return FALSE;
         }
 
@@ -1235,6 +1239,8 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
         sourceFetchRect.height = pHwState->sizeIn.height;
 
         if (!ValidateSurfaceSize(pDevEvo, pSurfaceEvo, &sourceFetchRect)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE surface size/format/pitch validation failed");
             return FALSE;
         }
 
@@ -1256,12 +1262,16 @@ ValidateMainFlipChannelEvoHwState(const NVDevEvoRec *pDevEvo,
             if (A_plus_B_greater_than_C_U16(viewPortPointIn.x,
                                             pTimings->viewPort.in.width,
                                             pSurfaceEvo->widthInPixels)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                          "TRACE viewport width exceeds surface width");
                 return FALSE;
             }
 
             if (A_plus_B_greater_than_C_U16(viewPortPointIn.y,
                                             pTimings->viewPort.in.height,
                                             pSurfaceEvo->heightInPixels)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                          "TRACE viewport height exceeds surface height");
                 return FALSE;
             }
         }
@@ -1456,6 +1466,8 @@ NvBool nvValidateFlipEvoHwState(
 
     for (layer = 0; layer < pDevEvo->head[head].numLayers; layer++) {
         if (!ValidateCompositionDepth(pFlipState, layer)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                      "TRACE composition depth validation failed");
             return FALSE;
         }
 
@@ -1464,6 +1476,8 @@ NvBool nvValidateFlipEvoHwState(
                                                    &pFlipState->layer[layer],
                                                    pTimings,
                                                    pFlipState->viewPortPointIn)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                          "TRACE main layer validation failed");
                 return FALSE;
             }
         } else {
@@ -1491,19 +1505,28 @@ NvBool nvValidateFlipEvoHwState(
     }
 
     if (!ValidateHDR(pDevEvo, head, pFlipState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE HDR validation failed");
         return FALSE;
     }
 
     if (!ValidateColorspace(pDevEvo, head, pFlipState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE colorspace validation failed");
         return FALSE;
     }
 
     /* XXX NVKMS TODO: validate cursor x,y against current viewport in? */
 
-    return ValidateUsageBounds(pDevEvo,
-                               head,
-                               &pFlipState->usage,
-                               &pTimings->viewPort.possibleUsage);
+    if (!ValidateUsageBounds(pDevEvo,
+                             head,
+                             &pFlipState->usage,
+                             &pTimings->viewPort.possibleUsage)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE usage bounds validation failed");
+        return FALSE;
+    }
+    return TRUE;
 }
 
 /*
