@@ -4636,7 +4636,11 @@ osRemoveGpuSupported
     void
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return NV_FALSE;
+#else
     return os_pci_remove_supported();
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*
