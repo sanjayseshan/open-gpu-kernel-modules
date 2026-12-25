@@ -37,6 +37,33 @@ extern void nvx_nvkms_diag_evo_fault(const NvU32 *words, NvU32 count,
 
 static void EvoCoreKickoff(NVDmaBufferEvoPtr push_buffer, NvU32 putOffset);
 
+static void nvxTraceEvoUpdateRange(const NvU32 *words,
+                                   NvU32 begin, NvU32 end)
+{
+    NvU32 i = begin / sizeof(NvU32);
+    NvU32 limit = end / sizeof(NvU32);
+
+    while (words && i < limit) {
+        NvU32 header = words[i];
+        NvU32 count = (header >> 18) & 0x3ff;
+        NvU32 opcode = header >> 29;
+
+        if (opcode == 0 && count != 0 && count < limit - i &&
+            ((header >> 2) & 0xfff) == 0x80) {
+            char message[96];
+            nvkms_snprintf(message, sizeof(message),
+                           "offset=0x%08x count=%u data=0x%08x\n",
+                           i * sizeof(NvU32), count, words[i + 1]);
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-UPDATE: ", message);
+        }
+
+        if (opcode == 0 && count < limit - i)
+            i += count + 1;
+        else
+            i++;
+    }
+}
+
 void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
 {
     NVDmaBufferEvoPtr p = &pChannel->pb;
@@ -44,6 +71,13 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
 
     if (p->put_offset == putOffset) {
         return;
+    }
+
+    if (putOffset < p->put_offset) {
+        nvxTraceEvoUpdateRange(p->base, p->put_offset, p->offset_max);
+        nvxTraceEvoUpdateRange(p->base, 0, putOffset);
+    } else {
+        nvxTraceEvoUpdateRange(p->base, p->put_offset, putOffset);
     }
 
     EvoCoreKickoff(p, putOffset);
