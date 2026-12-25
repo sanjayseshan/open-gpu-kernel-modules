@@ -115,6 +115,10 @@ _checkClientDesiredImporterAndClearCache
         }
     }
 
+#if !defined(NVX_OPENRM_OS_XP)
+    // NVX: the XP profile does not register MemoryMulticastFabric (see
+    // xp-drop-sm-debugger-and-multicast-fabric-resources), so no such
+    // children can exist and the class is not linked.
     it = clientRefIter(pRsClient, 0, classId(MemoryMulticastFabric),
                        RS_ITERATE_CHILDREN, NV_TRUE);
 
@@ -137,6 +141,7 @@ _checkClientDesiredImporterAndClearCache
             memorymulticastfabricRemoveFromCache(pMemoryMulticastFabric);
         }
     }
+#endif
 
     return bMatch;
 }

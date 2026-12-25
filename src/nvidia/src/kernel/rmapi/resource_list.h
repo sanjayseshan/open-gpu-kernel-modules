@@ -121,6 +121,7 @@ RS_ENTRY(
     /* Flags                  */ RS_FLAGS_ALLOC_NON_PRIVILEGED | RS_FLAGS_ACQUIRE_GPUS_LOCK,
     /* Required Access Rights */ RS_ACCESS_NONE
 )
+#if RMCFG_MODULE_CONF_COMPUTE
 RS_ENTRY(
     /* External Class         */ NV_MNCC_SESSION,
     /* Internal Class         */ MnccSession,
@@ -131,6 +132,7 @@ RS_ENTRY(
     /* Flags                  */ RS_FLAGS_ALLOC_NON_PRIVILEGED | RS_FLAGS_ACQUIRE_RO_API_LOCK_ON_ALLOC,
     /* Required Access Rights */ RS_ACCESS_NONE
 )
+#endif
 RS_ENTRY(
     /* External Class         */ NV0020_GPU_MANAGEMENT,
     /* Internal Class         */ GpuManagementApi,
