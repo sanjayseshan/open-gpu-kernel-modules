@@ -29,6 +29,10 @@
 
 #include "kernel/gpu/gr/kernel_graphics_manager.h"
 #include "kernel/gpu/gr/kernel_graphics.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #include "kernel/gpu/fifo/kernel_channel.h"
 #include "kernel/gpu/gpu_user_shared_data.h"
 #include "kernel/gpu/mig_mgr/kernel_mig_manager.h"
@@ -497,7 +501,11 @@ _kgraphicsPostSchedulingEnableHandler
         Heap *pHeap = GPU_GET_HEAP(pGpu);
         NvU32 pmaConfig = PMA_QUERY_SCRUB_ENABLED | PMA_QUERY_SCRUB_VALID;
 
-        NV_ASSERT_OK_OR_RETURN(pmaQueryConfigs(pHeap->pPmaObject, &pmaConfig));
+        NV_STATUS nvxPmaStatus = pmaQueryConfigs(pHeap->pPmaObject, &pmaConfig);
+        LogStr("NVX [OPENRM-GR-CB]: pmaQueryConfigs status=");
+        LogHex(nvxPmaStatus); LogStr(" config="); LogHex(pmaConfig); LogStr("\n");
+        if (nvxPmaStatus != NV_OK)
+            return nvxPmaStatus;
 
         //
         // Scrubber is also constructed from the same Fifo post scheduling
@@ -511,7 +519,12 @@ _kgraphicsPostSchedulingEnableHandler
         }
     }
 
-    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, kgraphicsCreateGoldenImageChannel(pGpu, pKernelGraphics));
+    {
+        NV_STATUS nvxGoldenStatus = kgraphicsCreateGoldenImageChannel(pGpu, pKernelGraphics);
+        LogStr("NVX [OPENRM-GR-CB]: golden channel status=");
+        LogHex(nvxGoldenStatus); LogStr("\n");
+        NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, nvxGoldenStatus);
+    }
     if (kgraphicsIsBug4208224WARNeeded_HAL(pGpu, pKernelGraphics))
     {
         return kgraphicsInitializeBug4208224WAR_HAL(pGpu, pKernelGraphics);
