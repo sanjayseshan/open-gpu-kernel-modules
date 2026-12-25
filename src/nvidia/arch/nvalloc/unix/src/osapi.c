@@ -2189,6 +2189,9 @@ void NV_API_CALL rm_acpi_notify(
     NvU32 event_type
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return;
+#else
     void *fp;
     NV_ENTER_RM_RUNTIME(sp,fp);
 
@@ -2223,6 +2226,8 @@ void NV_API_CALL rm_acpi_notify(
     }
 
     NV_EXIT_RM_RUNTIME(sp,fp);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 
@@ -2482,6 +2487,9 @@ NV_STATUS NV_API_CALL rm_ioctl(
     NvU32               dataSize
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NV_STATUS rmStatus = NV_OK;
     THREAD_STATE_NODE threadState;
     void *fp;
@@ -2549,6 +2557,8 @@ NV_STATUS NV_API_CALL rm_ioctl(
     NV_EXIT_RM_RUNTIME(sp,fp);
 
     return rmStatus;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 static void _deferredClientListFreeCallback(void *unused)
@@ -2648,7 +2658,9 @@ void NV_API_CALL rm_cleanup_file_private(
 done:
     if (nvfp->ctl_nvfp != NULL)
     {
+#if !defined(NVX_OPENRM_OS_XP)
         nv_put_file_private(nvfp->ctl_nvfp_priv);
+#endif /* NVX_OPENRM_OS_XP */
         nvfp->ctl_nvfp = NULL;
         nvfp->ctl_nvfp_priv = NULL;
     }
@@ -3328,7 +3340,13 @@ NV_STATUS NV_API_CALL rm_is_supported_device(
         goto print_unsupported;
     }
 
+#if defined(NVX_OPENRM_OS_XP)
+    /* The XP profile has no vGPU OS layer; the physical-GPU checks above
+     * and OpenRM's HAL/GSP capability check are authoritative. */
+    rmStatus = NV_OK;
+#else
     rmStatus = rm_is_vgpu_supported_device(pNv, pmc_boot_1, pmc_boot_42);
+#endif /* NVX_OPENRM_OS_XP */
 
     if (rmStatus != NV_OK)
     {
@@ -3947,6 +3965,9 @@ void NV_API_CALL rm_i2c_remove_adapters(
     nv_state_t *pNv
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return;
+#else
     //
     // Cycle through all adapter entries, and first remove the adapter
     // from the list from the kernel, then remove the i2c adapter
@@ -3973,6 +3994,8 @@ void NV_API_CALL rm_i2c_remove_adapters(
             }
         }
     }
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvBool NV_API_CALL rm_i2c_is_smbus_capable(
@@ -4188,6 +4211,10 @@ NV_STATUS NV_API_CALL rm_p2p_dma_map_pages(
     void           **ppPriv
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    if (ppPriv != NULL) *ppPriv = NULL;
+        return ppPriv ? NV_ERR_NOT_SUPPORTED : NV_ERR_INVALID_ARGUMENT;
+#else
     THREAD_STATE_NODE threadState;
     NV_STATUS rmStatus;
     void *fp;
@@ -4257,6 +4284,8 @@ done:
     NV_EXIT_RM_RUNTIME(sp,fp);
 
     return rmStatus;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS NV_API_CALL rm_p2p_get_gpu_info(
