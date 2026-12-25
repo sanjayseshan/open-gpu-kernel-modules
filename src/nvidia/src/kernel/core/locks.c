@@ -41,6 +41,8 @@
 #include <gpu/bif/kernel_bif.h>
 #include "gpu/disp/kern_disp.h"
 
+extern void NvxOpenRmGpuLockReleased(void);
+
 //
 // GPU lock
 //
@@ -97,7 +99,8 @@ typedef struct
     // Mask of GPUs currently locked.
     // Requires holding pLock to read or write
     //
-    NvU32               gpusLockedMask;
+    NvU32 volatile      gpusLockedMask;
+    NvU32 volatile      gpuLockReleaseInProgress;
 
     //
     // Mask of GPU locks currently frozen.
@@ -1307,6 +1310,7 @@ _rmGpuLocksRelease(NvU32 gpuMask, NvU32 flags, OBJGPU *pDpcGpu, void *ra)
     //
     if (gpuMaskWakeup == 0 || bSemaCanWake)
     {
+        rmGpuLockInfo.gpuLockReleaseInProgress = NV_TRUE;
         for (gpuInst = highestInstanceInGpuMask;
              gpuInst != (NvU32)-1;
              gpuInst--)
@@ -1346,6 +1350,7 @@ _rmGpuLocksRelease(NvU32 gpuMask, NvU32 flags, OBJGPU *pDpcGpu, void *ra)
     RMTRACE_RMLOCK(_GPUS_LOCK_RELEASE);
 
     portSyncSpinlockRelease(rmGpuLockInfo.pLock);
+    rmGpuLockInfo.gpuLockReleaseInProgress = NV_FALSE;
 
     if (bSemaCanWake)
     {
@@ -1409,6 +1414,7 @@ _rmGpuLocksRelease(NvU32 gpuMask, NvU32 flags, OBJGPU *pDpcGpu, void *ra)
 
 done:
     threadPriorityRestore();
+    NvxOpenRmGpuLockReleased();
 
     return status;
 }
@@ -1470,6 +1476,11 @@ rmGpuLocksFreeze(GPU_MASK gpuMask)
 }
 
 //
+NvBool rmGpuLocksAreHeld(void)
+{
+    return rmGpuLockInfo.gpuLockReleaseInProgress ||
+           __sync_fetch_and_add(&rmGpuLockInfo.gpusLockedMask, 0) != 0;
+}
 // rmGpuLocksUnfreeze: Unfreezes locks for those GPUs specified in the mask
 //
 void
