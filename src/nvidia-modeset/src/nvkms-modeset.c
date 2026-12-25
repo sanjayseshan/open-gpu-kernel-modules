@@ -3729,9 +3729,13 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
     BeginEndModeset(pDevEvo, pProposed, BEGIN_MODESET);
     nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5: begin modeset RM calls complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5a: pre-modeset lock begin");
     nvEvoLockStatePreModeset(pDevEvo, &dispNeedsEarlyUpdate, &pWorkArea->earlyUpdateState);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5a: pre-modeset lock complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5b: disable VRR begin");
     nvDisableVrr(pDevEvo);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 5b: disable VRR complete");
 
     updateCoreFirst = pDevEvo->coreInitMethodsPending;
     pDevEvo->coreInitMethodsPending = FALSE;
@@ -3760,6 +3764,7 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
         }
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6: apply proposed hardware state begin");
     FOR_ALL_EVO_DISPLAYS(pDispEvo, dispIndex, pDevEvo) {
         ApplyProposedModeSetHwStateOneDisp(pDispEvo,
                                            pProposed,
@@ -3769,7 +3774,10 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
                                            bypassComposition);
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6: apply proposed hardware state complete");
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6a: enable VRR begin");
     nvEnableVrr(pDevEvo);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 6a: enable VRR complete");
 
     /*
      * Cache whether HS in NVKMS is allowed, so we can make consistent
@@ -3777,15 +3785,21 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
      */
     pDevEvo->allowHeadSurfaceInNvKms = pProposed->allowHeadSurfaceInNvKms;
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7a: post-modeset lock begin");
     nvEvoLockStatePostModeset(pDevEvo, doRasterLock);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7a: post-modeset lock complete");
 
     /*
      * The modeset was successful: if headSurface was used as part of this
      * modeset, record that in the pDevEvo.
      */
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7b: head-surface start begin");
     nvHsConfigStart(pDevEvo, &pWorkArea->hsConfig);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7b: head-surface start complete");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7c: end modeset begin");
     BeginEndModeset(pDevEvo, pProposed, END_MODESET);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 7c: end modeset complete");
 
     AssignReplySuccess(pDevEvo, pRequest, pReply, pWorkArea);
 
