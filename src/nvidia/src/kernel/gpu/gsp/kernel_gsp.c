@@ -6568,6 +6568,17 @@ _kgspBootGspRm(OBJGPU *pGpu, KernelGsp *pKernelGsp, GSP_FIRMWARE *pGspFw, GPU_MA
     NV_ASSERT_OR_RETURN(pbRetry != NULL, NV_ERR_INVALID_ARGUMENT);
     *pbRetry = NV_FALSE;
 
+#if defined(NVX_OPENRM_UNLOAD_STALE_WPR2)
+    // Tear down stale WPR2 left by an ungraceful prior VM exit if present
+    if (kgspIsWpr2Up_HAL(pGpu, pKernelGsp))
+    {
+        NV_STATUS buSt = kgspExecuteBooterUnloadIfNeeded_HAL(pGpu, pKernelGsp, 0);
+        LogStr("NVX [NT4-WPR2]: BooterUnload status=");
+        LogHex(buSt);
+        LogStr("\n");
+    }
+#endif
+
     bWpr2Up = kgspIsWpr2Up_HAL(pGpu, pKernelGsp);
     {
         TdispMgr *pTdispMgr = GPU_GET_TDISP_MGR(pGpu);
