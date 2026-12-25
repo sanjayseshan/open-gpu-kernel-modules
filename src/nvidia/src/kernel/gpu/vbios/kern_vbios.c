@@ -1000,7 +1000,7 @@ s_vbiosFillFlcnUcodeFromDescV3
 
     NV_ASSERT_OK_OR_RETURN(
         memdescCreate(&pUcode->pUcodeMemDesc, pGpu, pUcode->size,
-                    256, NV_TRUE, ADDR_SYSMEM, NV_MEMORY_UNCACHED, MEMDESC_FLAGS_NONE));
+                    256, NV_TRUE, ADDR_SYSMEM, NV_MEMORY_UNCACHED, MEMDESC_FLAGS_PHYSICALLY_CONTIGUOUS));
 
     memdescTagAlloc(status, NV_FB_ALLOC_RM_INTERNAL_OWNER_UNNAMED_TAG_11,
                     pUcode->pUcodeMemDesc);
