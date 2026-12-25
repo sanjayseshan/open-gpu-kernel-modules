@@ -38,6 +38,9 @@
 #include "published/turing/tu102/dev_gc6_island_addendum.h"
 #include "published/turing/tu102/dev_ext_devices.h"  // for NV_PROM_DATA
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #define NV_ROM_DIRECTORY_IDENTIFIER     0x44524652  // "RFRD"
 #define NV_ROM_DIRECTORY_VER_OFFSET              4
 #define NV_ROM_DIRECTORY_VER_03             0x0003
@@ -796,6 +799,12 @@ kvbiosPrepareFwsecCmd_TU102
     void *pCmdBuffer;
     NvU32 cmdBufferSize;
 
+    LogStr("NVX [OPENRM-FWSEC]: prepare cmd=");
+    LogHex(cmd);
+    LogStr(" frtsOffset=");
+    LogHex(frtsOffset);
+    LogStr("\n");
+
     NV_ASSERT_OR_RETURN(!IS_VIRTUAL(pGpu), NV_ERR_NOT_SUPPORTED);
     NV_ASSERT_OR_RETURN(IS_GSP_CLIENT(pGpu), NV_ERR_NOT_SUPPORTED);
 
@@ -868,6 +877,11 @@ kvbiosPrepareFwsecCmd_TU102
 
         if ((ucodeVersionVal & hsSigVersions) == 0)
         {
+            LogStr("NVX [OPENRM-FWSEC]: signature mismatch fuseMask=");
+            LogHex(ucodeVersionVal);
+            LogStr(" vbiosSigVersions=");
+            LogHex(hsSigVersions);
+            LogStr("\n");
             return NV_ERR_NOT_SUPPORTED;;
         }
 
@@ -987,6 +1001,11 @@ kvbiosExecuteFwsecCmd_TU102
 
     status = kgspExecuteHsFalcon_HAL(pGpu, pKernelGsp, pPreparedCmd->pFwsecUcode,
                                      staticCast(pKernelGsp, KernelFalcon), NULL, NULL);
+    LogStr("NVX [OPENRM-FWSEC]: cmd=");
+    LogHex(pPreparedCmd->cmd);
+    LogStr(" HsFalcon status=");
+    LogHex(status);
+    LogStr("\n");
 
     if (status != NV_OK)
     {
@@ -1007,6 +1026,11 @@ kvbiosExecuteFwsecCmd_TU102
         if (frtsErrCode != NV_VBIOS_FWSECLIC_FRTS_ERR_CODE_NONE)
         {
             NV_PRINTF(LEVEL_ERROR, "failed to execute FWSEC for FRTS: FRTS error code 0x%x\n", frtsErrCode);
+            LogStr("NVX [OPENRM-FWSEC]: FRTS errCode=");
+            LogHex(frtsErrCode);
+            LogStr(" scratch0E=");
+            LogHex(data);
+            LogStr("\n");
             status = NV_ERR_GENERIC;
             goto out;
         }
@@ -1016,6 +1040,9 @@ kvbiosExecuteFwsecCmd_TU102
         if (wpr2HiVal == 0)
         {
             NV_PRINTF(LEVEL_ERROR, "failed to execute FWSEC for FRTS: no initialized WPR2 found\n");
+            LogStr("NVX [OPENRM-FWSEC]: WPR2_ADDR_HI=");
+            LogHex(data);
+            LogStr("\n");
             status = NV_ERR_GENERIC;
             goto out;
         }
