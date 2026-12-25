@@ -25,6 +25,7 @@
  * Provides TU102+ specific KernelGsp HAL implementations.
  */
 
+#define NVOC_CRASHCAT_REPORT_H_PRIVATE_ACCESS_ALLOWED
 #include "gpu/gsp/kernel_gsp.h"
 
 extern void LogStr(const char *);
@@ -795,9 +796,6 @@ kgspHealthCheck_TU102
 
     // If enabled, CrashCat is the primary reporting interface for GSP issues
     KernelCrashCatEngine *pKernelCrashCatEng = staticCast(pKernelGsp, KernelCrashCatEngine);
-    LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat configured=");
-    LogHex(kcrashcatEngineConfigured(pKernelCrashCatEng));
-    LogStr("\n");
     if (kcrashcatEngineConfigured(pKernelCrashCatEng))
     {
         CrashCatEngine *pCrashCatEng = staticCast(pKernelCrashCatEng, CrashCatEngine);
@@ -805,7 +803,99 @@ kgspHealthCheck_TU102
 
         while ((pReport = crashcatEngineGetNextCrashReport(pCrashCatEng)) != NULL)
         {
-            LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat report captured\n");
+            NvCrashCatReport_V1 *pReportV1 = &pReport->v1.report;
+            LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat reporter=");
+            LogHex(pReportV1->reporterId);
+            LogStr(" source=");
+            LogHex(pReportV1->sourceId);
+            LogStr(" cause=");
+            LogHex(pReportV1->sourceCause);
+            LogStr(" pc=");
+            LogHex(pReportV1->sourcePc);
+            LogStr(" data=");
+            LogHex(pReportV1->sourceData);
+            LogStr("\n");
+            LogStr("NVX [OPENRM-GSP-HEALTH]: CSR mepc=");
+            LogHex(pReport->v1.riscv64CsrState.xepc);
+            LogStr(" mtval=");
+            LogHex(pReport->v1.riscv64CsrState.xtval);
+            LogStr(" mcause=");
+            LogHex(pReport->v1.riscv64CsrState.xcause);
+            LogStr(" CSR header=");
+            LogHex(pReport->v1.riscv64CsrState.header);
+            LogStr(" GPR a0=");
+            LogHex(pReport->v1.riscv64GprState.a0);
+            LogStr(" a1=");
+            LogHex(pReport->v1.riscv64GprState.a1);
+            LogStr(" a2=");
+            LogHex(pReport->v1.riscv64GprState.a2);
+            LogStr(" GPR header=");
+            LogHex(pReport->v1.riscv64GprState.header);
+            LogStr("\n");
+            LogStr("NVX [OPENRM-GSP-HEALTH]: GPRs");
+            LogStr(" ra=");
+            LogHex(pReport->v1.riscv64GprState.ra);
+            LogStr(" sp=");
+            LogHex(pReport->v1.riscv64GprState.sp);
+            LogStr(" gp=");
+            LogHex(pReport->v1.riscv64GprState.gp);
+            LogStr(" tp=");
+            LogHex(pReport->v1.riscv64GprState.tp);
+            LogStr(" t0=");
+            LogHex(pReport->v1.riscv64GprState.t0);
+            LogStr(" t1=");
+            LogHex(pReport->v1.riscv64GprState.t1);
+            LogStr(" t2=");
+            LogHex(pReport->v1.riscv64GprState.t2);
+            LogStr(" s0=");
+            LogHex(pReport->v1.riscv64GprState.s0);
+            LogStr(" s1=");
+            LogHex(pReport->v1.riscv64GprState.s1);
+            LogStr(" a0=");
+            LogHex(pReport->v1.riscv64GprState.a0);
+            LogStr(" a1=");
+            LogHex(pReport->v1.riscv64GprState.a1);
+            LogStr(" a2=");
+            LogHex(pReport->v1.riscv64GprState.a2);
+            LogStr(" a3=");
+            LogHex(pReport->v1.riscv64GprState.a3);
+            LogStr(" a4=");
+            LogHex(pReport->v1.riscv64GprState.a4);
+            LogStr(" a5=");
+            LogHex(pReport->v1.riscv64GprState.a5);
+            LogStr(" a6=");
+            LogHex(pReport->v1.riscv64GprState.a6);
+            LogStr(" a7=");
+            LogHex(pReport->v1.riscv64GprState.a7);
+            LogStr(" s2=");
+            LogHex(pReport->v1.riscv64GprState.s2);
+            LogStr(" s3=");
+            LogHex(pReport->v1.riscv64GprState.s3);
+            LogStr(" s4=");
+            LogHex(pReport->v1.riscv64GprState.s4);
+            LogStr(" s5=");
+            LogHex(pReport->v1.riscv64GprState.s5);
+            LogStr(" s6=");
+            LogHex(pReport->v1.riscv64GprState.s6);
+            LogStr(" s7=");
+            LogHex(pReport->v1.riscv64GprState.s7);
+            LogStr(" s8=");
+            LogHex(pReport->v1.riscv64GprState.s8);
+            LogStr(" s9=");
+            LogHex(pReport->v1.riscv64GprState.s9);
+            LogStr(" s10=");
+            LogHex(pReport->v1.riscv64GprState.s10);
+            LogStr(" s11=");
+            LogHex(pReport->v1.riscv64GprState.s11);
+            LogStr(" t3=");
+            LogHex(pReport->v1.riscv64GprState.t3);
+            LogStr(" t4=");
+            LogHex(pReport->v1.riscv64GprState.t4);
+            LogStr(" t5=");
+            LogHex(pReport->v1.riscv64GprState.t5);
+            LogStr(" t6=");
+            LogHex(pReport->v1.riscv64GprState.t6);
+            LogStr("\n");
             bHealthy = NV_FALSE;
 
             pKernelGsp->bFatalError = NV_TRUE;
@@ -823,9 +913,6 @@ kgspHealthCheck_TU102
     }
 
     NvU32 mb0 = GPU_REG_RD32(pGpu, NV_PGSP_MAILBOX(0));
-    LogStr("NVX [OPENRM-GSP-HEALTH]: mailbox0=");
-    LogHex(mb0);
-    LogStr("\n");
 
     //
     // Check for an error message in the GSP mailbox.  Any error reported here is
@@ -834,9 +921,6 @@ kgspHealthCheck_TU102
     if (FLD_TEST_DRF(_GSP, _ERROR, _TAG, _VAL, mb0))
     {
         NvU32 mb1 = GPU_REG_RD32(pGpu, NV_PGSP_MAILBOX(1));
-        LogStr("NVX [OPENRM-GSP-HEALTH]: mailbox1=");
-        LogHex(mb1);
-        LogStr("\n");
         NvU32 skipped = DRF_VAL(_GSP, _ERROR, _SKIPPED, mb0);
         bHealthy = NV_FALSE;
 
@@ -877,9 +961,6 @@ exit_health_check:
         KernelMemorySystem *pKernelMemorySystem = GPU_GET_KERNEL_MEMORY_SYSTEM(pGpu);
         kmemsysCheckEccCounts_HAL(pGpu, pKernelMemorySystem);
     }
-    LogStr("NVX [OPENRM-GSP-HEALTH]: healthy=");
-    LogHex(bHealthy);
-    LogStr("\n");
     return bHealthy;
 }
 
