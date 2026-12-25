@@ -27,6 +27,9 @@
 
 #include "kernel/gpu/gr/kernel_graphics_manager.h"
 #include "kernel/gpu/gr/kernel_graphics.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
 #include "kernel/gpu/mig_mgr/kernel_mig_manager.h"
 #include "kernel/gpu/device/device.h"
 #include "kernel/gpu/subdevice/subdevice.h"
@@ -1732,6 +1735,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
     NvU32                                  classNum;
     MIG_INSTANCE_REF                       ref;
     NvU32                                  objectType;
+    NvU32                                  nvxFailureLine = 0;
 
     // XXX This should be removed when braodcast SLI support is deprecated
     if (!gpumgrIsParentGPU(pGpu))
@@ -1742,10 +1746,23 @@ kgraphicsCreateGoldenImageChannel_IMPL
     bBcStatus = gpumgrGetBcEnabledStatus(pGpu);
 
     // FIXME these allocations corrupt BC state
-    NV_ASSERT_OK_OR_RETURN(
-        rmapiutilAllocClientAndDeviceHandles(pRmApi, pGpu, &hClientId, &hDeviceId, &hSubdeviceId));
+    nvxFailureLine = 1745;
+    status = rmapiutilAllocClientAndDeviceHandles(pRmApi, pGpu, &hClientId, &hDeviceId, &hSubdeviceId);
+    if (status != NV_OK)
+    {
+        LogStr("NVX [OPENRM-GOLDEN]: failure line="); LogHex(nvxFailureLine);
+        LogStr(" status="); LogHex(status); LogStr("\n");
+        return status;
+    }
 
-    NV_ASSERT_OK_OR_RETURN(serverGetClientUnderLock(&g_resServ, hClientId, &pClientId));
+    nvxFailureLine = 1749;
+    status = serverGetClientUnderLock(&g_resServ, hClientId, &pClientId);
+    if (status != NV_OK)
+    {
+        LogStr("NVX [OPENRM-GOLDEN]: failure line="); LogHex(nvxFailureLine);
+        LogStr(" status="); LogHex(status); LogStr("\n");
+        return status;
+    }
 
     gpumgrSetBcEnabledStatus(pGpu, NV_TRUE);
 
@@ -1761,6 +1778,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
         NV2080_ALLOC_PARAMETERS nv2080AllocParams;
 
         // Allocate a subDevice
+        nvxFailureLine = 1764;
         NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR,
             clientGenResourceHandle(pClientId, &hSecondary),
             cleanup);
@@ -1786,6 +1804,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
         NVC637_ALLOCATION_PARAMETERS nvC637AllocParams = {0};
 
         // Get swizzId for this GR
+        nvxFailureLine = 1789;
         NV_ASSERT_OK_OR_GOTO(status,
             kmigmgrGetMIGReferenceFromEngineType(pGpu, pKernelMIGManager,
                                                  RM_ENGINE_TYPE_GR(pKernelGraphics->instance), &ref),
@@ -1795,6 +1814,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
         nvC637AllocParams.swizzId = ref.pKernelMIGGpuInstance->swizzId;
 
         // allocate partition reference
+        nvxFailureLine = 1798;
         NV_ASSERT_OK_OR_GOTO(status,
             pRmApi->AllocWithHandle(pRmApi,
                                     hClientId,
@@ -1809,6 +1829,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
         {
             NVC638_ALLOCATION_PARAMETERS nvC638AllocParams = {0};
             nvC638AllocParams.execPartitionId = ref.pMIGComputeInstance->id;
+            nvxFailureLine = 1812;
             NV_ASSERT_OK_OR_GOTO(status,
                 pRmApi->AllocWithHandle(pRmApi,
                                         hClientId,
@@ -1833,6 +1854,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
 
     // Create a new VAspace for channel
     portMemSet(&vaParams, 0, sizeof(NV_VASPACE_ALLOCATION_PARAMETERS));
+    nvxFailureLine = 1836;
     NV_ASSERT_OK_OR_GOTO(status,
         pRmApi->AllocWithHandle(pRmApi, hClientId, hDeviceId, hVASpace, FERMI_VASPACE_A, &vaParams, sizeof(vaParams)),
         cleanup);
@@ -1855,6 +1877,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
     //
     memAllocParams.attr2 |= DRF_DEF(OS32, _ATTR2, _MEMORY_PROTECTION, _UNPROTECTED);
 
+    nvxFailureLine = 1858;
     NV_ASSERT_OK_OR_GOTO(status,
         pRmApi->AllocWithHandle(pRmApi, hClientId, hDeviceId, hPBPhysMemId, NV01_MEMORY_SYSTEM, &memAllocParams, sizeof(memAllocParams)),
         cleanup);
@@ -1868,6 +1891,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
     memAllocParams.hVASpace  = hVASpace; // Virtual allocation expect vaSpace handles
                                          // 0 handle = allocations on gpu default vaSpace
 
+    nvxFailureLine = 1871;
     NV_ASSERT_OK_OR_GOTO(status,
         pRmApi->AllocWithHandle(pRmApi, hClientId, hDeviceId, hPBVirtMemId, NV50_MEMORY_VIRTUAL, &memAllocParams, sizeof(memAllocParams)),
         cleanup);
@@ -1934,6 +1958,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
                                             _UNPROTECTED);
         }
 
+        nvxFailureLine = 1937;
         NV_ASSERT_OK_OR_GOTO(status,
             pRmApi->AllocWithHandle(pRmApi, hClientId, hDeviceId, hUserdId,
                                     userdMemClass, &memAllocParams, sizeof(memAllocParams)),
@@ -1942,6 +1967,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
 
     // Get fifo channel class Id
     classNum = kfifoGetChannelClassId(pGpu, GPU_GET_KERNEL_FIFO(pGpu));
+    nvxFailureLine = 1945;
     NV_ASSERT_OR_GOTO(classNum != 0, cleanup);
 
     // Allocate a bare channel
@@ -1965,14 +1991,17 @@ kgraphicsCreateGoldenImageChannel_IMPL
         RM_ENGINE_TYPE localRmEngineType;
         Device *pDevice;
 
+        nvxFailureLine = 1968;
         NV_ASSERT_OK_OR_GOTO(status,
             deviceGetByHandle(pClientId, hDeviceId, &pDevice),
             cleanup);
 
+        nvxFailureLine = 1972;
         NV_ASSERT_OK_OR_GOTO(status,
             kmigmgrGetInstanceRefFromDevice(pGpu, pKernelMIGManager, pDevice, &ref),
             cleanup);
 
+        nvxFailureLine = 1976;
         NV_ASSERT_OK_OR_GOTO(status,
             kmigmgrGetGlobalToLocalEngineType(pGpu, pKernelMIGManager, ref, RM_ENGINE_TYPE_GR(pKernelGraphics->instance), &localRmEngineType),
             cleanup);
@@ -1984,6 +2013,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
         channelGPFIFOAllocParams.engineType = gpuGetNv2080EngineType(RM_ENGINE_TYPE_GR0);
     }
 
+    nvxFailureLine = 1987;
     NV_ASSERT_OK_OR_GOTO(status,
         pRmApi->AllocWithHandle(pRmApi, hClientId, hDeviceId, hChannelId,
                                 classNum, &channelGPFIFOAllocParams, sizeof(channelGPFIFOAllocParams)),
@@ -2005,9 +2035,11 @@ kgraphicsCreateGoldenImageChannel_IMPL
 
         NV_ASSERT_OK(CliGetKernelChannel(pClientId, hChannelId, &pKernelChannel));
 
+        nvxFailureLine = 2008;
         NV_ASSERT_OR_ELSE(pKernelGraphicsStaticInfo != NULL,
             status = NV_ERR_INVALID_STATE;
             goto cleanup;);
+        nvxFailureLine = 2011;
         NV_ASSERT_OR_ELSE(pKernelGraphicsStaticInfo->pContextBuffersInfo != NULL,
             status = NV_ERR_INVALID_STATE;
             goto cleanup;);
@@ -2026,6 +2058,7 @@ kgraphicsCreateGoldenImageChannel_IMPL
     }
 
     // Reaquire the GPU locks
+    nvxFailureLine = 2029;
     NV_ASSERT_OK_OR_GOTO(status,
         rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_GR),
         cleanup);
@@ -2043,17 +2076,25 @@ kgraphicsCreateGoldenImageChannel_IMPL
     }
 
     // Get KernelGraphicsObject class Id
+    nvxFailureLine = 2046;
     NV_ASSERT_OK_OR_GOTO(status,
         kgraphicsGetClassByType(pGpu, pKernelGraphics, objectType, &classNum),
         cleanup);
+    nvxFailureLine = 2049;
     NV_ASSERT_OR_GOTO(classNum != 0, cleanup);
 
     // Allocate a GR object on the channel
+    nvxFailureLine = 2052;
     NV_ASSERT_OK_OR_GOTO(status,
         pRmApi->AllocWithHandle(pRmApi, hClientId, hChannelId, hObj3D, classNum, NULL, 0),
         cleanup);
 
 cleanup:
+    if (status != NV_OK)
+    {
+        LogStr("NVX [OPENRM-GOLDEN]: failure line="); LogHex(nvxFailureLine);
+        LogStr(" status="); LogHex(status); LogStr("\n");
+    }
 
     if (bAcquireLock)
     {
