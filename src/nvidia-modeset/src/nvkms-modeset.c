@@ -699,6 +699,9 @@ NvBool AssignProposedHwHeadsForDsiConnector(
                 nvAssignHwHeadsMaskProposedApiHead(pProposedApiHead, 0x1);
                 freeHwHeadsMask &= ~pProposedApiHead->hwHeadsMask;
             } else {
+                nvEvoLogDisp(pDpyEvo->pDispEvo, EVO_LOG_ERROR,
+                             "NVX ASSIGN: DSI head busy apiHead=%u free=0x%08x\n",
+                             apiHead, freeHwHeadsMask);
                 ret = FALSE;
             }
         } else {
@@ -744,6 +747,10 @@ NvBool AssignProposedHwHeadsForDPSerializer(
                     pProposedApiHead, NVBIT(boundHead));
                 freeHwHeadsMask &= ~pProposedApiHead->hwHeadsMask;
             } else {
+                nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                             "NVX ASSIGN: DP serializer busy apiHead=%u dpy=0x%08x boundHead=%u free=0x%08x\n",
+                             apiHead, nvDpyIdToNvU32(pDpyEvo->pConnectorEvo->displayId),
+                             boundHead, freeHwHeadsMask);
                 ret = FALSE;
                 break;
             }
@@ -869,10 +876,21 @@ static NvBool AssignProposedHwHeadsGeneric(
         }
 
         if (foundHeadsMask != 0x0) {
+            nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                         "NVX ASSIGN: generic apiHead=%u dpy=0x%08x twoHeadTry=%u current=0x%08x free=0x%08x chosen=0x%08x apiLayers=%u\n",
+                         apiHead, nvDpyIdListToNvU32(pProposedApiHead->dpyIdList),
+                         b2Heads1Or, pProposedApiHead->hwHeadsMask,
+                         freeHwHeadsMask, foundHeadsMask,
+                         pDevEvo->apiHead[apiHead].numLayers);
             nvAssignHwHeadsMaskProposedApiHead(
                 pProposedApiHead, foundHeadsMask);
             freeHwHeadsMask &= ~pProposedApiHead->hwHeadsMask;
         } else {
+            nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                         "NVX ASSIGN: generic failed apiHead=%u dpy=0x%08x twoHeadTry=%u current=0x%08x free=0x%08x apiLayers=%u\n",
+                         apiHead, nvDpyIdListToNvU32(pProposedApiHead->dpyIdList),
+                         b2Heads1Or, pProposedApiHead->hwHeadsMask,
+                         freeHwHeadsMask, pDevEvo->apiHead[apiHead].numLayers);
             ret = FALSE;
             goto done;
         }
@@ -930,6 +948,13 @@ void ClearIncompatibleHwHeadsMaskOneDisp(const NVDispEvoRec *pDispEvo,
                               &pProposedApiHead->modeValidationParams);
 
         if (new2Heads1OrState != current2Heads1OrState) {
+            nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                         "NVX ASSIGN: mode split change apiHead=%u dpy=0x%08x oldHeads=0x%08x oldTwo=%u newTwo=%u clockKHz=%u raster=%ux%u\n",
+                         apiHead, nvDpyIdListToNvU32(pProposedApiHead->dpyIdList),
+                         pProposedApiHead->hwHeadsMask, current2Heads1OrState,
+                         new2Heads1OrState, pProposedApiHead->timings.pixelClock,
+                         pProposedApiHead->timings.rasterSize.x,
+                         pProposedApiHead->timings.rasterSize.y);
             ClearHwHeadsMaskOneApiHead(pDispEvo, apiHead, pProposed);
         }
     }
@@ -980,8 +1005,15 @@ repeatHwHeadsAssigment:
          * In second pass, do the fresh hardware-head(s) assigment for
          * the all changed api-heads.
          */
+        nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                     "NVX ASSIGN: first-pass assignment failed; retrying changed heads from scratch\n");
         for (NvU32 apiHead = 0; apiHead < pDevEvo->numApiHeads; apiHead++) {
             if (pProposedDisp->apiHead[apiHead].changed) {
+                nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                             "NVX ASSIGN: clear for retry apiHead=%u dpy=0x%08x heads=0x%08x\n",
+                             apiHead,
+                             nvDpyIdListToNvU32(pProposedDisp->apiHead[apiHead].dpyIdList),
+                             pProposedDisp->apiHead[apiHead].hwHeadsMask);
                 ClearHwHeadsMaskOneApiHead(pDispEvo, apiHead, pProposed);
             }
         }
