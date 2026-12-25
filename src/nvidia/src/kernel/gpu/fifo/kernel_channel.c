@@ -805,6 +805,15 @@ kchannelConstruct_IMPL
     pKernelChannel->runlistId = kfifoGetDefaultRunlist_HAL(pGpu, pKernelFifo, pKernelChannel->engineType);
 
     pKernelChannel->bCCSecureChannel = FLD_TEST_DRF(OS04, _FLAGS, _CC_SECURE, _TRUE, flags);
+#if defined(NVX_OPENRM_OS_XP)
+    if (pKernelChannel->bCCSecureChannel)
+    {
+        // The XP port does not provide Hopper Confidential Compute or its
+        // secure-channel key-management services.
+        status = NV_ERR_NOT_SUPPORTED;
+        goto cleanup;
+    }
+#endif
     pKernelChannel->bUseScrubKey = FLD_TEST_DRF(OS04, _FLAGS, _CHANNEL_SKIP_SCRUBBER, _TRUE, pChannelGpfifoParams->flags);
     {
         ConfidentialCompute *pConfCompute = GPU_GET_CONF_COMPUTE(pGpu);
