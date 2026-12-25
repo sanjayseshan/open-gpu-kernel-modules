@@ -27,6 +27,9 @@
 
 #include "gpu/gsp/kernel_gsp.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #include "gpu/bus/kern_bus.h"
 #include "gpu/disp/kern_disp.h"
 #include "gpu/mem_mgr/mem_mgr.h"
@@ -384,14 +387,18 @@ kgspBootstrapRiscvOSEarly_TU102
     // Stuff the message queue with async init messages that will be run
     // before OBJGPU is created.
     //
+    LogStr("NVX [OPENRM-GSP-BOOT]: system-info RPC begin.\n");
     NV_RM_RPC_GSP_SET_SYSTEM_INFO(pGpu, status);
+    LogStr("NVX [OPENRM-GSP-BOOT]: system-info RPC status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_ASSERT_OK_FAILED("NV_RM_RPC_GSP_SET_SYSTEM_INFO", status);
         goto exit;
     }
 
+    LogStr("NVX [OPENRM-GSP-BOOT]: registry RPC begin.\n");
     NV_RM_RPC_SET_REGISTRY(pGpu, status);
+    LogStr("NVX [OPENRM-GSP-BOOT]: registry RPC status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_ASSERT_OK_FAILED("NV_RM_RPC_SET_REGISTRY", status);
@@ -413,8 +420,10 @@ kgspBootstrapRiscvOSEarly_TU102
     }
 
     {
+    LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load begin.\n");
         status = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
             memdescGetPhysAddr(pKernelGsp->pWprMetaDescriptor, AT_GPU, 0));
+    LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load status="); LogHex(status); LogStr("\n");
         if (status != NV_OK)
         {
             NV_PRINTF(LEVEL_ERROR, "failed to execute Booter Load (ucode for initial boot): 0x%x\n", status);
@@ -423,6 +432,7 @@ kgspBootstrapRiscvOSEarly_TU102
     }
 
     // Ensure the CPU is started
+    LogStr("NVX [OPENRM-GSP-BOOT]: RISC-V active="); LogHex(kflcnIsRiscvActive_HAL(pGpu, pKernelFalcon)); LogStr("\n");
     if (kflcnIsRiscvActive_HAL(pGpu, pKernelFalcon))
     {
         NV_PRINTF(LEVEL_INFO, "GSP ucode loaded and RISCV started.\n");
@@ -438,13 +448,17 @@ kgspBootstrapRiscvOSEarly_TU102
     NV_PRINTF(LEVEL_INFO, "Waiting for GSP fw RM to be ready...\n");
 
     // Link the status queue.
+    LogStr("NVX [OPENRM-GSP-BOOT]: status queue link begin.\n");
     NV_ASSERT_OK_OR_GOTO(status,
                          GspStatusQueueInit(pGpu, &pKernelGsp->pRpc->pMessageQueueInfo),
                          exit);
+    LogStr("NVX [OPENRM-GSP-BOOT]: status queue link status="); LogHex(status); LogStr("\n");
 
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM ready wait begin.\n");
     NV_ASSERT_OK_OR_GOTO(status,
                          kgspWaitForRmInitDone(pGpu, pKernelGsp),
                          exit);
+    LogStr("NVX [OPENRM-GSP-BOOT]: GSP RM ready wait status="); LogHex(status); LogStr("\n");
 
     NV_PRINTF(LEVEL_INFO, "GSP FW RM ready.\n");
 
