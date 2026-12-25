@@ -322,6 +322,14 @@ NvBool osLockShouldToggleInterrupts(OBJGPU *pGpu)
 
 void osEnableInterrupts(OBJGPU *pGpu)
 {
+#if defined(NVX_OPENRM_OS_WIN98)
+    /* The Win98 VxD currently has no VideoPort ISR registration path. Keep
+     * device interrupts masked until that path exists; leaving NVKMS/RM's
+     * software polling and explicit synchronous sanity handling intact is
+     * safer than delivering an unhandled PCI interrupt to the guest. */
+    (void)pGpu;
+    return;
+#endif
     if (pGpu->getProperty(pGpu, PDB_PROP_GPU_TEGRA_SOC_NVDISPLAY))
     {
         return; // XP OpenRM profile targets PCIe GPUs, not Tegra SoC display.
