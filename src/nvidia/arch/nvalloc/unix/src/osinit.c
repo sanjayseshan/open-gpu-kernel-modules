@@ -2320,14 +2320,20 @@ NvBool RmInitAdapter(
     gpumgrThreadDisableExpandedGpuVisibility();
 
     // LOCK: acquire GPUs lock
+    LogStr("NVX [OPENRM-INIT]: pre-sanity GPU lock acquire.\n");
     status.rmStatus = rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE,
                                         RM_LOCK_MODULES_INIT);
+    LogStr("NVX [OPENRM-INIT]: post-sanity GPU lock status=");
+    LogHex(status.rmStatus); LogStr("\n");
     if (status.rmStatus != NV_OK)
     {
         goto shutdown;
     }
 
+    LogStr("NVX [OPENRM-INIT]: osVerifySystemEnvironment begin.\n");
     status.rmStatus = osVerifySystemEnvironment(pGpu);
+    LogStr("NVX [OPENRM-INIT]: osVerifySystemEnvironment returned=");
+    LogHex(status.rmStatus); LogStr("\n");
 
     // UNLOCK: release GPUs lock
     rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
@@ -2352,8 +2358,11 @@ NvBool RmInitAdapter(
     }
 
     // LOCK: acquire GPUs lock
+    LogStr("NVX [OPENRM-INIT]: pre-post-sanity GPU lock acquire.\n");
     status.rmStatus = rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE,
                                         RM_LOCK_MODULES_INIT);
+    LogStr("NVX [OPENRM-INIT]: post-post-sanity GPU lock status=");
+    LogHex(status.rmStatus); LogStr("\n");
     if (status.rmStatus != NV_OK)
     {
         goto shutdown;
