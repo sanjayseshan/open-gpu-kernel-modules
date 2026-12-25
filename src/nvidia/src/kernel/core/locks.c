@@ -63,6 +63,8 @@ static const NvU32 GPU_INST_INVALID = (NvU32) (-1);
 //
 static const NvU32 GPU_INST_ALLOC_LOCK = 0xff;
 
+extern void NvxOpenRmGpuLockReleased(void);
+
 //
 // GPU lock
 //
@@ -119,7 +121,8 @@ typedef struct
     // Mask of GPUs currently locked.
     // Requires holding pLock to read or write
     //
-    NvU32               gpusLockedMask;
+    NvU32 volatile      gpusLockedMask;
+    NvU32 volatile      gpuLockReleaseInProgress;
 
     //
     // Mask of GPU locks currently frozen.
@@ -1711,6 +1714,7 @@ _rmGpuLocksRelease(NvU32 gpuMask, NvU32 flags, OBJGPU *pDpcGpu, void *ra)
     //
     if (((gpuMaskWakeup == 0) && (!bAllocLockWakeup)) || bSemaCanWake)
     {
+        rmGpuLockInfo.gpuLockReleaseInProgress = NV_TRUE;
         // Iterate over gpuInst: gpuMask, ..., 0, GPU_INST_ALLOC_LOCK
         for (gpuInst = _gpuInstLoopTail(gpuMask);
              _gpuInstLoopShouldContinue(gpuInst);
@@ -1761,6 +1765,7 @@ _rmGpuLocksRelease(NvU32 gpuMask, NvU32 flags, OBJGPU *pDpcGpu, void *ra)
     RMTRACE_RMLOCK(_GPUS_LOCK_RELEASE);
 
     portSyncSpinlockRelease(rmGpuLockInfo.pLock);
+    rmGpuLockInfo.gpuLockReleaseInProgress = NV_FALSE;
 
     if (bSemaCanWake)
     {
@@ -1884,6 +1889,7 @@ done:
     }
 
     threadPriorityRestore();
+    NvxOpenRmGpuLockReleased();
 
     return status;
 }
@@ -1956,6 +1962,11 @@ rmGpuLocksFreeze(GPU_MASK gpuMask)
 }
 
 //
+NvBool rmGpuLocksAreHeld(void)
+{
+    return rmGpuLockInfo.gpuLockReleaseInProgress ||
+           __sync_fetch_and_add(&rmGpuLockInfo.gpusLockedMask, 0) != 0;
+}
 // rmGpuLocksUnfreeze: Unfreezes locks for those GPUs specified in the mask
 //
 void
