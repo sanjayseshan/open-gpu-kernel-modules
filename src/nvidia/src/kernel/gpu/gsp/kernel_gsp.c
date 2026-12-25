@@ -6404,6 +6404,39 @@ _kgspPrepareRegistry
  * @return NV_OK if RPCs queued successfully.
  *         Appropriate NV_ERR_xxx value otherwise.
  */
+#if defined(NVX_OPENRM_OS_XP)
+//
+// NVX: snapshot the raw GSP-RM task log rings to the serial log when GSP_INIT
+// fails, before the logs are decoded (the XP port has no live log decoder).
+//
+static void
+_nvxDumpGspRawLogs(KernelGsp *pKernelGsp)
+{
+    NvU32 logIndex;
+    for (logIndex = 0; logIndex < LOGIDX_SIZE; ++logIndex)
+    {
+        RM_LIBOS_LOG_MEM *pLog = &pKernelGsp->rmLibosLogMem[logIndex];
+        volatile NvU64 *words = pLog->pTaskLogBuffer;
+        NvU32 wordIndex;
+        if (words == NULL || pLog->pTaskLogDescriptor == NULL)
+            continue;
+        LogStr("NVX [GSP-RAWLOG]: index="); LogHex(logIndex);
+        LogStr(" put="); LogHex(words[0]); LogStr("\n");
+        /* Bound the serial snapshot to the final 512 ring entries. */
+        NvU64 entries = memdescGetSize(pLog->pTaskLogDescriptor) / sizeof(NvU64) - 1;
+        NvU64 put = words[0];
+        NvU64 begin = put > 512 ? put - 512 : 0;
+        for (wordIndex = 0; wordIndex < put - begin; ++wordIndex)
+        {
+            LogStr("NVX [GSP-RAWLOG]: "); LogHex(logIndex);
+            LogStr(" "); LogHex(begin + wordIndex);
+            LogStr(" "); LogHex(words[1 + ((begin + wordIndex) % entries)]);
+            LogStr("\n");
+        }
+    }
+}
+#endif
+
 NV_STATUS
 kgspSendInitRpcs_IMPL
 (
@@ -6426,6 +6459,10 @@ kgspSendInitRpcs_IMPL
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "GMCAPI_CMD_GSP_INIT failed: 0x%x\n", status);
+#if defined(NVX_OPENRM_OS_XP)
+        LogStr("NVX [OPENRM-GSP-BOOT]: GSP_INIT failed status="); LogHex(status); LogStr("\n");
+        _nvxDumpGspRawLogs(pKernelGsp);
+#endif
         goto done;
     }
 
