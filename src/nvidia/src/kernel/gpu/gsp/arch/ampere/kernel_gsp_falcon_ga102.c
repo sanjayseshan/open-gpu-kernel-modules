@@ -35,6 +35,10 @@
 #include "published/ampere/ga102/dev_falcon_second_pri.h"
 #include "published/ampere/ga102/dev_fbif_v4.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+extern void nvx_openrm_get_time_diag(NvU64 *freqOut, NvU32 *fallbackOut);
+
 static NV_STATUS
 s_dmaTransfer_GA102
 (
@@ -69,6 +73,9 @@ s_dmaTransfer_GA102
         // Poll for completion
         data = kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_DMATRFCMD);
 
+        NvU64 nvxStartNs = 0, nvxEndNs = 0, nvxFreq = 0;
+        NvU32 nvxFallback = 0;
+        (void)osGetCurrentTick(&nvxStartNs);
         gpuSetTimeout(pGpu, GPU_TIMEOUT_DEFAULT, &timeout, 0);
         while(FLD_TEST_DRF(_PFALCON_FALCON, _DMATRFCMD, _IDLE, _FALSE, data))
         {
@@ -76,6 +83,31 @@ s_dmaTransfer_GA102
             if (status == NV_ERR_TIMEOUT)
             {
                 NV_PRINTF(LEVEL_ERROR, "Timeout waiting for Falcon DMA to finish\n");
+                (void)osGetCurrentTick(&nvxEndNs);
+                nvx_openrm_get_time_diag(&nvxFreq, &nvxFallback);
+                LogStr("NVX [OPENRM-FLCN-DMA]: timeout srcPA=");
+                LogHex(srcPhysAddr);
+                LogStr(" bytesXfered=");
+                LogHex(bytesXfered);
+                LogStr(" size=");
+                LogHex(sizeInBytes);
+                LogStr(" dmaCmd=");
+                LogHex(data);
+                LogStr(" elapsedNs=");
+                LogHex(nvxEndNs >= nvxStartNs ? nvxEndNs - nvxStartNs : 0);
+                LogStr(" qpcFreq=");
+                LogHex(nvxFreq);
+                LogStr(" qpcFb=");
+                LogHex(nvxFallback);
+                LogStr(" trfBase=");
+                LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_DMATRFBASE));
+                LogStr(" trfBase1=");
+                LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_DMATRFBASE1));
+                LogStr(" trfMoffs=");
+                LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_DMATRFMOFFS));
+                LogStr(" trfFboffs=");
+                LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_DMATRFFBOFFS));
+                LogStr("\n");
                 DBG_BREAKPOINT();
                 return status;
             }
@@ -160,13 +192,27 @@ kgspExecuteHsFalcon_GA102
         RmPhysAddr srcPhysAddr = memdescGetPhysAddr(pUcode->pUcodeMemDesc, AT_GPU, 0);
         srcPhysAddr = srcPhysAddr + pUcode->codeOffset - pUcode->imemVa;
 
-        NV_ASSERT_OK_OR_RETURN(
-            s_dmaTransfer_GA102(pGpu, pKernelFlcn,
-                                pUcode->imemPa,    // dest
-                                pUcode->imemVa,    // memOff
-                                srcPhysAddr,       // srcPhysAddr
-                                pUcode->imemSize,  // sizeInBytes
-                                dmaCmd));
+        status = s_dmaTransfer_GA102(pGpu, pKernelFlcn,
+                                     pUcode->imemPa,    // dest
+                                     pUcode->imemVa,    // memOff
+                                     srcPhysAddr,       // srcPhysAddr
+                                     pUcode->imemSize,  // sizeInBytes
+                                     dmaCmd);
+        if (status != NV_OK)
+        {
+            LogStr("NVX [OPENRM-HSFLCN]: IMEM dma failed status=");
+            LogHex(status);
+            LogStr(" basePA=");
+            LogHex(memdescGetPhysAddr(pUcode->pUcodeMemDesc, AT_GPU, 0));
+            LogStr(" codeOff=");
+            LogHex(pUcode->codeOffset);
+            LogStr(" imemVa=");
+            LogHex(pUcode->imemVa);
+            LogStr(" imemSize=");
+            LogHex(pUcode->imemSize);
+            LogStr("\n");
+            return status;
+        }
     }
 
     // Prepare DMA command for DMEM
@@ -189,13 +235,27 @@ kgspExecuteHsFalcon_GA102
             memOff = pUcode->dmemVa;
         }
 
-        NV_ASSERT_OK_OR_RETURN(
-            s_dmaTransfer_GA102(pGpu, pKernelFlcn,
-                                pUcode->dmemPa,    // dest
-                                memOff,            // memOff
-                                srcPhysAddr,       // srcPhysAddr
-                                pUcode->dmemSize,  // sizeInBytes
-                                dmaCmd));
+        status = s_dmaTransfer_GA102(pGpu, pKernelFlcn,
+                                     pUcode->dmemPa,    // dest
+                                     memOff,            // memOff
+                                     srcPhysAddr,       // srcPhysAddr
+                                     pUcode->dmemSize,  // sizeInBytes
+                                     dmaCmd);
+        if (status != NV_OK)
+        {
+            LogStr("NVX [OPENRM-HSFLCN]: DMEM dma failed status=");
+            LogHex(status);
+            LogStr(" srcPA=");
+            LogHex(srcPhysAddr);
+            LogStr(" dataOff=");
+            LogHex(pUcode->dataOffset);
+            LogStr(" dmemVa=");
+            LogHex(pUcode->dmemVa);
+            LogStr(" dmemSize=");
+            LogHex(pUcode->dmemSize);
+            LogStr("\n");
+            return status;
+        }
     }
 
     // Program BROM registers for PKC signature validation.
@@ -224,7 +284,32 @@ kgspExecuteHsFalcon_GA102
     kflcnStartCpu_HAL(pGpu, pKernelFlcn);
 
     // Wait for completion.
-    status = kflcnWaitForHalt_HAL(pGpu, pKernelFlcn, GPU_TIMEOUT_DEFAULT, 0);
+    {
+        NvU64 nvxWaitStartNs = 0, nvxWaitEndNs = 0, nvxFreq = 0;
+        NvU32 nvxFallback = 0;
+        (void)osGetCurrentTick(&nvxWaitStartNs);
+        status = kflcnWaitForHalt_HAL(pGpu, pKernelFlcn, GPU_TIMEOUT_DEFAULT, 0);
+        if (status != NV_OK)
+        {
+            (void)osGetCurrentTick(&nvxWaitEndNs);
+            nvx_openrm_get_time_diag(&nvxFreq, &nvxFallback);
+            LogStr("NVX [OPENRM-HSFLCN]: WaitForHalt status=");
+            LogHex(status);
+            LogStr(" elapsedNs=");
+            LogHex(nvxWaitEndNs >= nvxWaitStartNs ? nvxWaitEndNs - nvxWaitStartNs : 0);
+            LogStr(" qpcFreq=");
+            LogHex(nvxFreq);
+            LogStr(" qpcFb=");
+            LogHex(nvxFallback);
+            LogStr(" cpuctl=");
+            LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_CPUCTL));
+            LogStr(" mb0=");
+            LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_MAILBOX0));
+            LogStr(" mb1=");
+            LogHex(kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_MAILBOX1));
+            LogStr("\n");
+        }
+    }
 
     // Read mailboxes if requested.
     if (pMailbox0 != NULL)
