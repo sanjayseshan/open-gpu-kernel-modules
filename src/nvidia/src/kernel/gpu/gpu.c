@@ -3773,8 +3773,14 @@ gpuStatePostLoad
     }
     if (!hypervisorIsVgxHyper())
     {
-        NV_ASSERT_OR_GOTO(gpuFabricProbeStart(pGpu, &pGpu->pGpuFabricProbeInfoKernel) == NV_OK,
-                          gpuStatePostLoad_exit);
+        NV_STATUS fabricProbeStatus = gpuFabricProbeStart(pGpu, &pGpu->pGpuFabricProbeInfoKernel);
+#if defined(NVX_OPENRM_OS_XP)
+        LogStr("NVX [OPENRM-POSTLOAD]: gpuFabricProbeStart returned="); LogHex(fabricProbeStatus); LogStr("\n");
+        // Fabric probing is optional when the NVLink/fabric module is disabled.
+        if (fabricProbeStatus == NV_ERR_NOT_SUPPORTED)
+            fabricProbeStatus = NV_OK;
+#endif
+        NV_ASSERT_OR_GOTO(fabricProbeStatus == NV_OK, gpuStatePostLoad_exit);
     }
 
     if (gpuIsBusResetRequired_HAL(pGpu))
