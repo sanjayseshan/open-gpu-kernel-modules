@@ -37,6 +37,7 @@ void osQADbgRegistryInit(void)
 
 #if !(RMCFG_FEATURE_PLATFORM_WINDOWS && NVCPU_IS_X86_64) &&            \
     !(RMCFG_FEATURE_PLATFORM_UNIX && NVCPU_IS_X86_64) &&               \
+    !(defined(NVX_OPENRM_OS_XP) && NVCPU_IS_X86) &&                    \
     !RMCFG_FEATURE_PLATFORM_MODS
 NvU32 osNv_rdcr4(void)
 {
@@ -51,6 +52,7 @@ NvU64 osNv_rdxcr0(void)
 
 #if !(RMCFG_FEATURE_PLATFORM_WINDOWS && NVCPU_IS_X86_64) &&            \
     !(RMCFG_FEATURE_PLATFORM_UNIX && NVCPU_IS_X86_64) &&               \
+    !(defined(NVX_OPENRM_OS_XP) && NVCPU_IS_X86) &&                    \
     !RMCFG_FEATURE_PLATFORM_MODS
 int osNv_cpuid(int arg1, int arg2, NvU32 *arg3,
                NvU32 *arg4, NvU32 *arg5, NvU32 *arg6)

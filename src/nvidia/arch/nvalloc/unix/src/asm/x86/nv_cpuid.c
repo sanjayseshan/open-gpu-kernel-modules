@@ -25,7 +25,7 @@
 
 /* inline assembler routines for UNIX platforms */
 
-#if defined(NVCPU_X86_64)
+#if defined(NVCPU_X86_64) || (defined(NVCPU_X86) && defined(NVX_OPENRM_OS_XP))
 
 int osNv_cpuid(
     int    op,

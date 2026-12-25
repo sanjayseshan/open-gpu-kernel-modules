@@ -34,4 +34,14 @@ NvU32 osNv_rdcr4(void)
     return (NvU32)val;
 }
 
+#elif defined(NVCPU_X86) && defined(NVX_OPENRM_OS_XP)
+
+/* NVX: 32-bit XP/NT4/Win98 hosts run RM at ring 0 as well. */
+NvU32 osNv_rdcr4(void)
+{
+    NvU32 val;
+    asm volatile ("movl %%cr4,%0" : "=r" (val));
+    return val;
+}
+
 #endif
