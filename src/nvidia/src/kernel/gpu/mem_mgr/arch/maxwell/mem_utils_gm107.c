@@ -54,6 +54,10 @@
 #include "class/clc8b5.h"      // HOPPER_DMA_COPY_A
 #include "class/cl90f1.h"      // FERMI_VASPACE_A
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_MU_TRACE(label, value) do { LogStr("NVX [OPENRM-MU]: " label "="); LogHex((unsigned long long)(value)); LogStr("\n"); } while (0)
+
 #define NONSTALL_METHOD_SIZE            8
 #define SEMAPHORE_ONLY_METHOD_SIZE      32
 #define MAX_EXTRA_PAYLOAD               (NONSTALL_METHOD_SIZE + SEMAPHORE_ONLY_METHOD_SIZE)
@@ -294,15 +298,15 @@ _memUtilsChannelAllocatePB_GM107
                                         _UNPROTECTED);
     }
 
-    NV_CHECK_OK_OR_RETURN(
-        LEVEL_ERROR,
-        pRmApi->AllocWithHandle(pRmApi,
+    rmStatus = pRmApi->AllocWithHandle(pRmApi,
                                 pChannel->hClient,
                                 hDevice,
                                 hPhysMem,
                                 hClass,
                                 &memAllocParams,
-                                sizeof(memAllocParams)));
+                                sizeof(memAllocParams));
+    NVX_MU_TRACE("alloc-pushbuffer-physical", rmStatus);
+    if (rmStatus != NV_OK) return rmStatus;
 
     // allocate the Virtual memory
     portMemSet(&memAllocParams, 0, sizeof(memAllocParams));
@@ -314,15 +318,15 @@ _memUtilsChannelAllocatePB_GM107
     memAllocParams.flags    |= NVOS32_ALLOC_FLAGS_VIRTUAL;
     memAllocParams.hVASpace = pChannel->hVASpaceId;
 
-    NV_CHECK_OK_OR_RETURN(
-        LEVEL_ERROR,
-        pRmApi->AllocWithHandle(pRmApi,
+    rmStatus = pRmApi->AllocWithHandle(pRmApi,
                                 pChannel->hClient,
                                 hDevice,
                                 hVirtMem,
                                 NV50_MEMORY_VIRTUAL,
                                 &memAllocParams,
-                                sizeof(memAllocParams)));
+                                sizeof(memAllocParams));
+    NVX_MU_TRACE("alloc-pushbuffer-virtual", rmStatus);
+    if (rmStatus != NV_OK) return rmStatus;
 
     // allocate the physmem for the notifier
     portMemSet(&memAllocParams, 0, sizeof(memAllocParams));
@@ -348,15 +352,15 @@ _memUtilsChannelAllocatePB_GM107
                                         _UNPROTECTED);
     }
 
-    NV_CHECK_OK_OR_RETURN(
-        LEVEL_ERROR,
-        pRmApi->AllocWithHandle(pRmApi,
+    rmStatus = pRmApi->AllocWithHandle(pRmApi,
                                 pChannel->hClient,
                                 hDevice,
                                 pChannel->errNotifierIdPhys,
                                 hClass,
                                 &memAllocParams,
-                                sizeof(memAllocParams)));
+                                sizeof(memAllocParams));
+    NVX_MU_TRACE("alloc-notifier-physical", rmStatus);
+    if (rmStatus != NV_OK) return rmStatus;
 
     // allocate Virtual Memory for the notifier
     portMemSet(&memAllocParams, 0, sizeof(memAllocParams));
@@ -368,15 +372,15 @@ _memUtilsChannelAllocatePB_GM107
     memAllocParams.flags    |= NVOS32_ALLOC_FLAGS_VIRTUAL;
     memAllocParams.hVASpace = pChannel->hVASpaceId;
 
-    NV_CHECK_OK_OR_RETURN(
-        LEVEL_ERROR,
-        pRmApi->AllocWithHandle(pRmApi,
+    rmStatus = pRmApi->AllocWithHandle(pRmApi,
                                 pChannel->hClient,
                                 hDevice,
                                 pChannel->errNotifierIdVirt,
                                 NV50_MEMORY_VIRTUAL,
                                 &memAllocParams,
-                                sizeof(memAllocParams)));
+                                sizeof(memAllocParams));
+    NVX_MU_TRACE("alloc-notifier-virtual", rmStatus);
+    if (rmStatus != NV_OK) return rmStatus;
 
     return rmStatus;
 }
@@ -843,6 +847,8 @@ memmgrMemUtilsChannelInitialize_GM107
                            size,
                            cacheSnoopFlag,
                            &pChannel->pbGpuVA);
+    NVX_MU_TRACE("map-pushbuffer", rmStatus);
+    if (rmStatus != NV_OK) goto exit_free_client;
     // map the error notifier
     rmStatus = pRmApi->Map(pRmApi, hClient, hDevice,
                            hErrNotifierVirt,
@@ -851,6 +857,7 @@ memmgrMemUtilsChannelInitialize_GM107
                            pChannel->channelNotifierSize,
                            DRF_DEF(OS46, _FLAGS, _KERNEL_MAPPING, _ENABLE) | cacheSnoopFlag,
                            &pChannel->pbGpuNotifierVA);
+    NVX_MU_TRACE("map-notifier", rmStatus);
 
     NV_CHECK_OK_OR_GOTO(
         rmStatus,
@@ -864,6 +871,7 @@ memmgrMemUtilsChannelInitialize_GM107
                                  hPushBuffer,
                                  pChannel),
         exit_free_client);
+    NVX_MU_TRACE("allocate-channel", rmStatus);
 
     // _memUtilsMapUserd
     NV_CHECK_OK_OR_GOTO(
@@ -872,15 +880,18 @@ memmgrMemUtilsChannelInitialize_GM107
         _memUtilsMapUserd_GM107(pGpu, pMemoryManager, pChannel,
                                 hClient, hDevice, hChannel, bUseRmApiForBar1),
         exit_free_client);
+    NVX_MU_TRACE("map-userd", rmStatus);
 
     // Set up pushbuffer and semaphore memdesc and memset the buffer
     pChannel->pChannelBufferMemdesc = 
         memmgrMemUtilsGetMemDescFromHandle(pMemoryManager, pChannel->hClient, hPhysMem);
+    NVX_MU_TRACE("pushbuffer-memdesc", pChannel->pChannelBufferMemdesc != NULL);
     NV_ASSERT_OR_GOTO(pChannel->pChannelBufferMemdesc != NULL, exit_free_client);
 
     // Set up notifier memory
     pChannel->pErrNotifierMemdesc = 
         memmgrMemUtilsGetMemDescFromHandle(pMemoryManager, pChannel->hClient, hErrNotifierPhys);
+    NVX_MU_TRACE("notifier-memdesc", pChannel->pErrNotifierMemdesc != NULL);
     NV_ASSERT_OR_GOTO(pChannel->pErrNotifierMemdesc != NULL, exit_free_client);
 
     if (kbusIsBarAccessBlocked(GPU_GET_KERNEL_BUS(pGpu)))
@@ -914,10 +925,12 @@ memmgrMemUtilsChannelInitialize_GM107
             //
             pChannel->pbCpuVA = memmgrMemDescBeginTransfer(pMemoryManager, 
                                     pChannel->pChannelBufferMemdesc, TRANSFER_FLAGS_USE_BAR1);
+            NVX_MU_TRACE("pushbuffer-cpu-map", pChannel->pbCpuVA != NULL);
             NV_ASSERT_OR_GOTO(pChannel->pbCpuVA != NULL, exit_free_client);
 
             pErrNotifierCpuVA = memmgrMemDescBeginTransfer(pMemoryManager,
                                     pChannel->pErrNotifierMemdesc, TRANSFER_FLAGS_USE_BAR1);
+            NVX_MU_TRACE("notifier-cpu-map", pErrNotifierCpuVA != NULL);
             NV_ASSERT_OR_GOTO(pErrNotifierCpuVA != NULL, exit_free_client);
         }
 
@@ -933,16 +946,15 @@ memmgrMemUtilsChannelInitialize_GM107
     // Allocate and map the doorbell region to use in scrub on free
     // Set the doorbellregister to False, since pre-volta chips doesn't support
     //
-    NV_CHECK_OK_OR_GOTO(
-        rmStatus,
-        LEVEL_ERROR,
-        memmgrScrubMapDoorbellRegion_HAL(pGpu, pMemoryManager, pChannel),
-        exit_free_client);
+    rmStatus = memmgrScrubMapDoorbellRegion_HAL(pGpu, pMemoryManager, pChannel);
+    NVX_MU_TRACE("doorbell-map", rmStatus);
+    if (rmStatus != NV_OK) goto exit_free_client;
 
     portMemFree(pParams);
     return NV_OK;
 
 exit_free_client:
+    NVX_MU_TRACE("channel-init-exit", rmStatus);
     if(!pChannel->bClientAllocated)
     {
         pRmApi->Free(pRmApi, pChannel->hClient, pChannel->hClient);
