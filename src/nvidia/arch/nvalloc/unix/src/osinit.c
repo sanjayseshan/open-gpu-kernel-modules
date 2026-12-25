@@ -1856,7 +1856,9 @@ NvBool RmInitAdapter(
 #if !defined(NVX_OPENRM_OS_XP)
     RmInitS0ixPowerManagement(nv);
 #endif
+#if !defined(NVX_OPENRM_OS_XP)
     RmInitDeferredDynamicPowerManagement(nv);
+#endif
 
     if (!NV_IS_SOC_DISPLAY_DEVICE(nv) && !NV_IS_SOC_IGPU_DEVICE(nv))
     {
@@ -1966,7 +1968,9 @@ void RmShutdownAdapter(
         // LOCK: acquire GPUs lock
         if (rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_DESTROY) == NV_OK)
         {
+#if !defined(NVX_OPENRM_OS_XP)
             RmDestroyDeferredDynamicPowerManagement(nv);
+#endif
 
             freeNbsiTable(pGpu);
 
