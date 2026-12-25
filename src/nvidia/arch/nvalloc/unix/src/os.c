@@ -60,6 +60,129 @@
 #include "mem_mgr/mem.h"
 #include "gpu/mem_mgr/virt_mem_allocator_common.h"
 
+/*
+ * The XP port builds the shared RM with its own VideoPort-backed OS hooks.
+ * Keep the upstream Unix implementations private to this translation unit:
+ * the shared RM and XP platform layer resolve the public names to the XP
+ * implementations, while upstream-only internal calls can still use these
+ * Unix bodies. This avoids editing upstream source or dropping the rest of
+ * its OS support code from the build.
+ */
+#if defined(NVX_OPENRM_OS_XP)
+#define osAllocPagesInternal nvxUnix_osAllocPagesInternal
+#define osAllocAcquirePage nvxUnix_osAllocAcquirePage
+#define osAllocPagesNode nvxUnix_osAllocPagesNode
+#define osAllocReleasePage nvxUnix_osAllocReleasePage
+#define osAcquireRmSema nvxUnix_osAcquireRmSema
+#define osAssertFailed nvxUnix_osAssertFailed
+#define osAttachToProcess nvxUnix_osAttachToProcess
+#define osCallACPI_DDC nvxUnix_osCallACPI_DDC
+#define osCallACPI_DOD nvxUnix_osCallACPI_DOD
+#define osCallACPI_DSM nvxUnix_osCallACPI_DSM
+#define osCallACPI_MXDM nvxUnix_osCallACPI_MXDM
+#define osCallACPI_MXDS nvxUnix_osCallACPI_MXDS
+#define osCallACPI_NVHG_ROM nvxUnix_osCallACPI_NVHG_ROM
+#define osCancelNanoTimer nvxUnix_osCancelNanoTimer
+#define osCondAcquireRmSema nvxUnix_osCondAcquireRmSema
+#define osCountTailPages nvxUnix_osCountTailPages
+#define osCreateNanoTimer nvxUnix_osCreateNanoTimer
+#define osDestroyNanoTimer nvxUnix_osDestroyNanoTimer
+#define osDetachFromProcess nvxUnix_osDetachFromProcess
+#define osBugCheck nvxUnix_osBugCheck
+#define osDbgBreakpointEnabled nvxUnix_osDbgBreakpointEnabled
+#define osDelay nvxUnix_osDelay
+#define osDelayNs nvxUnix_osDelayNs
+#define osDelayUs nvxUnix_osDelayUs
+#define osDevReadReg008 nvxUnix_osDevReadReg008
+#define osDevReadReg016 nvxUnix_osDevReadReg016
+#define osDevReadReg032 nvxUnix_osDevReadReg032
+#define osDevWriteReg008 nvxUnix_osDevWriteReg008
+#define osDevWriteReg016 nvxUnix_osDevWriteReg016
+#define osDevWriteReg032 nvxUnix_osDevWriteReg032
+#define osDmaMapPages nvxUnix_osDmaMapPages
+#define osDmaSetAddressSize nvxUnix_osDmaSetAddressSize
+#define osDmaUnmapPages nvxUnix_osDmaUnmapPages
+#define osEventNotification nvxUnix_osEventNotification
+#define osEventNotificationWithInfo nvxUnix_osEventNotificationWithInfo
+#define osFreePagesInternal nvxUnix_osFreePagesInternal
+#define osGetCpuCount nvxUnix_osGetCpuCount
+#define osGetCurrentProcessorNumber nvxUnix_osGetCurrentProcessorNumber
+#define osGetCurrentTick nvxUnix_osGetCurrentTick
+#define osGetCurrentTime nvxUnix_osGetCurrentTime
+#define osGetAcpiRsdpFromUefi nvxUnix_osGetAcpiRsdpFromUefi
+#define osGetCurrentProcess nvxUnix_osGetCurrentProcess
+#define osGetCurrentProcessName nvxUnix_osGetCurrentProcessName
+#define osGetCurrentThread nvxUnix_osGetCurrentThread
+#define osGetCurrentUidToken nvxUnix_osGetCurrentUidToken
+#define osGetEgmInfo nvxUnix_osGetEgmInfo
+#define osGetFbNumaInfo nvxUnix_osGetFbNumaInfo
+#define osGetMemoryPages nvxUnix_osGetMemoryPages
+#define osGetMaxUserVa nvxUnix_osGetMaxUserVa
+#define osGetNumaMemoryUsage nvxUnix_osGetNumaMemoryUsage
+#define osGetNumMemoryPages nvxUnix_osGetNumMemoryPages
+#define osGetPageShift nvxUnix_osGetPageShift
+#define osGetPageSize nvxUnix_osGetPageSize
+#define osGetPageRefcount nvxUnix_osGetPageRefcount
+#define osGetPidInfo nvxUnix_osGetPidInfo
+#define osGetPerformanceCounter nvxUnix_osGetPerformanceCounter
+#define osGetSecurityToken nvxUnix_osGetSecurityToken
+#define osGetSimulationMode nvxUnix_osGetSimulationMode
+#define osGetTickResolution nvxUnix_osGetTickResolution
+#define osGetTimestamp nvxUnix_osGetTimestamp
+#define osGetTimestampFreq nvxUnix_osGetTimestampFreq
+#define osGetTimeoutParams nvxUnix_osGetTimeoutParams
+#define osInitSystemStaticConfig nvxUnix_osInitSystemStaticConfig
+#define osIsGpuAccessible nvxUnix_osIsGpuAccessible
+#define osIsISR nvxUnix_osIsISR
+#define osIsRaisedIRQL nvxUnix_osIsRaisedIRQL
+#define osIsAdministrator nvxUnix_osIsAdministrator
+#define osMapGPU nvxUnix_osMapGPU
+#define osMapKernelSpace nvxUnix_osMapKernelSpace
+#define osMapPciMemoryKernel64 nvxUnix_osMapPciMemoryKernel64
+#define osMapPciMemoryKernelOld nvxUnix_osMapPciMemoryKernelOld
+#define osMapPciMemoryUser nvxUnix_osMapPciMemoryUser
+#define osMapSystemMemory nvxUnix_osMapSystemMemory
+#define osModifyGpuSwStatePersistence nvxUnix_osModifyGpuSwStatePersistence
+#define osNumaAddGpuMemory nvxUnix_osNumaAddGpuMemory
+#define osNumaMemblockSize nvxUnix_osNumaMemblockSize
+#define osNumaOnliningEnabled nvxUnix_osNumaOnliningEnabled
+#define osNumaRemoveGpuMemory nvxUnix_osNumaRemoveGpuMemory
+#define osNotifyEvent nvxUnix_osNotifyEvent
+#define osPutPidInfo nvxUnix_osPutPidInfo
+#define osPciInitHandle nvxUnix_osPciInitHandle
+#define osPciReadByte nvxUnix_osPciReadByte
+#define osPciReadDword nvxUnix_osPciReadDword
+#define osPciReadWord nvxUnix_osPciReadWord
+#define osPciWriteByte nvxUnix_osPciWriteByte
+#define osPciWriteDword nvxUnix_osPciWriteDword
+#define osPciWriteWord nvxUnix_osPciWriteWord
+#define osReadRegistryDwordBase nvxUnix_osReadRegistryDwordBase
+#define osReadRegistryStringBase nvxUnix_osReadRegistryStringBase
+#define osReleaseRmSema nvxUnix_osReleaseRmSema
+#define osSpinLoop nvxUnix_osSpinLoop
+#define osStartNanoTimer nvxUnix_osStartNanoTimer
+#define osTestPcieExtendedConfigAccess nvxUnix_osTestPcieExtendedConfigAccess
+#define osUnmapGPU nvxUnix_osUnmapGPU
+#define osUnmapKernelSpace nvxUnix_osUnmapKernelSpace
+#define osUnmapPciMemoryKernel64 nvxUnix_osUnmapPciMemoryKernel64
+#define osUnmapPciMemoryKernelOld nvxUnix_osUnmapPciMemoryKernelOld
+#define osUnmapPciMemoryUser nvxUnix_osUnmapPciMemoryUser
+#define osUnmapSystemMemory nvxUnix_osUnmapSystemMemory
+#define osUserHandleToKernelPtr nvxUnix_osUserHandleToKernelPtr
+#define osValidateClientTokens nvxUnix_osValidateClientTokens
+#define osWaitForIbmnpuRsync nvxUnix_osWaitForIbmnpuRsync
+#define osFlushCpuWriteCombineBuffer nvxUnix_osFlushCpuWriteCombineBuffer
+#define osWriteRegistryDword nvxUnix_osWriteRegistryDword
+NV_STATUS nvxUnix_osEventNotificationWithInfo(OBJGPU *, PEVENTNOTIFICATION,
+                                               NvU32, NvU32, NvU16, void *,
+                                               NvU32);
+#define osAllowPriorityOverride nvxUnix_osAllowPriorityOverride
+#define osApiLockAcquireConfigureFlags nvxUnix_osApiLockAcquireConfigureFlags
+#define osAllocatedRmClient nvxUnix_osAllocatedRmClient
+#define osFindNsPid nvxUnix_osFindNsPid
+#define osUidTokensEqual nvxUnix_osUidTokensEqual
+#endif
+
 #include <acpidsmguids.h>
 #include <pex.h>
 #include "gps.h"
