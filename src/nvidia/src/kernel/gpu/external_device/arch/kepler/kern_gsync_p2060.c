@@ -31,6 +31,10 @@
 #include "rmapi/rmapi_utils.h"
 #include "class/cl402c.h" // NV40_I2C
 #include "kernel/gpu/i2c/i2c_api.h"
+#if defined(NVX_OPENRM_OS_XP)
+/* mingw ctype's _CONTROL collides with NVIDIA's DRF field token. */
+#undef _CONTROL
+#endif
 /*
  * statics
  */
