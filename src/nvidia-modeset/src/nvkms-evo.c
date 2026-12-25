@@ -5157,11 +5157,15 @@ NvBool nvAllocCoreChannelEvo(NVDevEvoPtr pDevEvo)
     }
 
     if (!AllocEvoSubDevs(pDevEvo)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE core alloc gate: subdevice state allocation failed");
         goto failed;
     }
 
     // Disallow GC6 in anticipation of touching GPU/displays.
     if (!nvRmSetGc6Allowed(pDevEvo, FALSE)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE core alloc gate: disabling GC6 failed");
         goto failed;
     }
 
@@ -5173,11 +5177,15 @@ NvBool nvAllocCoreChannelEvo(NVDevEvoPtr pDevEvo)
      * restore the console via nvRmVTSwitch.
      */
     if (!nvRmGetVTFBInfo(pDevEvo)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE core alloc gate: console framebuffer query failed");
         goto failed;
     }
 
     if (!nvRmVTSwitch(pDevEvo,
                       NV0080_CTRL_OS_UNIX_VT_SWITCH_CMD_SAVE_VT_STATE)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE core alloc gate: VT state save failed");
         goto failed;
     }
 
@@ -5226,6 +5234,8 @@ NvBool nvAllocCoreChannelEvo(NVDevEvoPtr pDevEvo)
     bRet = pDevEvo->hal->GetCapabilities(pDevEvo);
 
     if (!bRet) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE core alloc gate: HAL capability query failed");
         nvEvoLogDev(pDevEvo, EVO_LOG_ERROR,
                     "Failed to query display engine capability bits.");
         goto failed;

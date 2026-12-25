@@ -2949,6 +2949,8 @@ RmAllocEvoChannel(NVDevEvoPtr pDevEvo,
     pChannel = nvCalloc(1, sizeof(*pChannel));
 
     if (pChannel == NULL) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE RM channel allocation: channel structure allocation failed");
         goto fail;
     }
 
@@ -3363,6 +3365,8 @@ static NVEvoChannel* EvoAllocateCoreChannel(NVDevEvoRec *pDevEvo)
                           pDevEvo->coreChannelDma.coreChannelClass);
 
     if (pChannel == NULL) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE RM core channel: EVO channel allocation failed");
         goto failed;
     }
 
@@ -3379,6 +3383,8 @@ static NVEvoChannel* EvoAllocateCoreChannel(NVDevEvoRec *pDevEvo)
                                      DRF_DEF(OS33, _FLAGS, _ACCESS, _READ_ONLY));
 
         if (ret != NVOS_STATUS_SUCCESS) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                      "TRACE RM core channel: ARMed mapping failed");
             nvEvoLogDev(
                 pDevEvo,
                 EVO_LOG_ERROR,
@@ -3455,6 +3461,8 @@ NvBool nvRMSetupEvoCoreChannel(NVDevEvoPtr pDevEvo)
 
     pDevEvo->core = EvoAllocateCoreChannel(pDevEvo);
     if (!pDevEvo->core) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO: ",
+                  "TRACE RM core setup: channel allocation returned null");
         return FALSE;
     }
 
