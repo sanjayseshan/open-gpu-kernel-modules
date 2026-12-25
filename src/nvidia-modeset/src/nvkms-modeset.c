@@ -4364,16 +4364,22 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
     InitializeReply(pDevEvo, pRequest, pReply);
 
     if (!ValidateRequest(pDevEvo, pOpenDev, pRequest, pReply)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                  "TRACE early exit: request validation failed");
         goto done;
     }
 
     /* Disallow GC6 in anticipation of touching GPU/displays. */
     if (!nvRmSetGc6Allowed(pDevEvo, FALSE)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                  "TRACE early exit: disabling GC6 failed");
         goto done;
     }
 
     if (!AssignAndValidateProposedModeSet(pDevEvo, pOpenDev, pRequest, pReply,
                                           pProposed, pWorkArea)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                  "TRACE early exit: hardware assignment validation failed");
         goto done;
     }
 
@@ -4389,6 +4395,8 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
 
     if (!IdleAllSatelliteChannels(pDevEvo)) {
         ret = FALSE;
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                  "TRACE early exit: satellite channel idle failed");
         goto done;
     }
 
