@@ -991,16 +991,7 @@ osInitNvMapping(
     NV_PRINTF(LEVEL_INFO,
               "NV fb using linear address  : 0x%p\n", pGpu->registerAccess.gpuFbAddr);
 
-    if (!os_is_vgx_hyper())
-    {
-        pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
-    }
-    else
-    {
-        {
-            pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
-        }
-    }
+    pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
 
     if ((osReadRegistryDword(NULL,
                              NV_REG_PRESERVE_VIDEO_MEMORY_ALLOCATIONS,
@@ -1157,7 +1148,7 @@ RmSetConsolePreservationParams(OBJGPU *pGpu)
     // PDB_PROP_GPU_PRIMARY_DEVICE should be NV_FALSE for vGPU configuration so
     // return early
     //
-    if (os_is_vgx_hyper() || IS_VIRTUAL(pGpu))
+    if (IS_VIRTUAL(pGpu))
         return;
 
     if (!gpuFuseSupportsDisplay_HAL(pGpu))
@@ -1815,7 +1806,9 @@ NvBool RmPartiallyInitAdapter(
     NV_PRINTF(LEVEL_INFO, "%s: %04x:%02x:%02x.0\n", __FUNCTION__,
               nv->pci_info.domain, nv->pci_info.bus, nv->pci_info.slot);
 
-    nv_start_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_start_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
     return NV_TRUE;
 }
@@ -2381,7 +2374,9 @@ NvBool RmInitAdapter(
 
     // UNLOCK: release GPUs lock
     rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
-    nv_start_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_start_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
     nvp->status = NV_OK;
 
@@ -2669,7 +2664,9 @@ void RmPartiallyDisableAdapter(
 {
     NV_PRINTF(LEVEL_INFO, "%s: RM is in SW Persistence mode\n", __FUNCTION__);
 
-    nv_stop_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_stop_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 }
 
 void RmDisableAdapter(
@@ -2732,7 +2729,9 @@ void RmDisableAdapter(
             rmapiSetDelPendingClientResourcesFromGpuMask(gpuMask);
             rmapiDelPendingDevices(gpuMask);
 
+#if !defined(NVX_OPENRM_OS_XP)
             nv_stop_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
             OBJSYS    *pSys = SYS_GET_INSTANCE();
             OBJCL     *pCl  = SYS_GET_CL(pSys);
@@ -2866,6 +2865,11 @@ osRemoveGpu(
     NvU8 device
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    PORT_UNREFERENCED_VARIABLE(domain);
+    PORT_UNREFERENCED_VARIABLE(bus);
+    PORT_UNREFERENCED_VARIABLE(device);
+#else
     void   *handle;
 
     handle = os_pci_init_handle(domain, bus, device, 0, NULL, NULL);
@@ -2873,6 +2877,8 @@ osRemoveGpu(
     {
         os_pci_remove(handle);
     }
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*
