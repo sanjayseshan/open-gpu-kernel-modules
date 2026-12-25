@@ -631,6 +631,8 @@ AssignProposedModeSetNVFlipEvoHwState(
      */
     if (pDevEvo->supportsSyncpts &&
             IsPreSyncptSpecified(pDevEvo, head, &pRequestHead->flip)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE modeset request contains unsupported pre-syncpt");
         return FALSE;
     }
 
@@ -643,6 +645,8 @@ AssignProposedModeSetNVFlipEvoHwState(
                                 pProposedHead->tilePosition,
                                 pFlip,
                                 FALSE /* allowVrr */)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ",
+                  "TRACE nvUpdateFlipEvoHwState rejected modeset flip request");
         return FALSE;
     }
 
