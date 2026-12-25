@@ -1099,7 +1099,6 @@ static void RmSetELDAudioCaps(
     const NvEldCase eldCase)
 {
     NV0073_CTRL_DFP_SET_ELD_AUDIO_CAP_PARAMS params = { 0 };
-    NV2080_CTRL_OS_UNIX_AUDIO_DYNAMIC_POWER_PARAMS audio_power_params = { 0 };
     const NVDevEvoRec *pDevEvo = pDispEvo->pDevEvo;
     NvBool isPD, isELDV;
     NvU32 ret;
@@ -1145,21 +1144,8 @@ static void RmSetELDAudioCaps(
         DRF_NUM(0073_CTRL, _DFP_ELD_AUDIO_CAPS, _CTRL_PD, isPD)|
         DRF_NUM(0073_CTRL, _DFP_ELD_AUDIO_CAPS, _CTRL_ELDV, isELDV);
 
-    /*
-     * ELD information won't be populated to GPU HDA controller driver if
-     * HDA controller is in suspended state.
-     * Issue NV2080_CTRL_CMD_OS_UNIX_AUDIO_DYNAMIC_POWER RM control call for
-     * bringing the HDA controller in active state before writing ELD. Once ELD
-     * data is written, then HDA controller can again go into suspended state.
-     */
-    audio_power_params.bEnter = FALSE;
-    ret = nvRmApiControl(nvEvoGlobal.clientHandle,
-                         pDevEvo->pSubDevices[pDispEvo->displayOwner]->handle,
-                         NV2080_CTRL_CMD_OS_UNIX_AUDIO_DYNAMIC_POWER,
-                         &audio_power_params, sizeof(audio_power_params));
-
-    if (ret != NVOS_STATUS_SUCCESS)
-        nvAssert(!"NV2080_CTRL_CMD_OS_UNIX_AUDIO_DYNAMIC_POWER failed");
+    /* The Unix-only HDA power callback has no XP equivalent. The Windows
+     * audio function owns HDA power; keep display ELD programming below. */
 
     ret = nvRmApiControl(nvEvoGlobal.clientHandle,
                          pDevEvo->displayCommonHandle,
@@ -1172,15 +1158,6 @@ static void RmSetELDAudioCaps(
             "(NV0073_CTRL_CMD_DFP_SET_ELD_AUDIO_CAPS) failed"
             "return status = %d...", ret);
     }
-
-    audio_power_params.bEnter = TRUE;
-    ret = nvRmApiControl(nvEvoGlobal.clientHandle,
-                         pDevEvo->pSubDevices[pDispEvo->displayOwner]->handle,
-                         NV2080_CTRL_CMD_OS_UNIX_AUDIO_DYNAMIC_POWER,
-                         &audio_power_params, sizeof(audio_power_params));
-
-    if (ret != NVOS_STATUS_SUCCESS)
-        nvAssert(!"NV2080_CTRL_CMD_OS_UNIX_AUDIO_DYNAMIC_POWER failed");
 
 }
 
