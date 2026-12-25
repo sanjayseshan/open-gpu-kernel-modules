@@ -2193,6 +2193,8 @@ ValidateProposedModeSetHwStateOneDisp(
 
             if (!nvValidateHwModeTimingsViewPort(pDevEvo, pScalerCaps, pTimings,
                                                  &dummyInfoString)) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                          "TRACE viewport validation rejected assigned head timings");
                 pReplyDisp->head[apiHead].status =
                     NVKMS_SET_MODE_ONE_HEAD_STATUS_INVALID_MODE;
                 return FALSE;
@@ -2237,6 +2239,8 @@ ValidateProposedModeSetHwStateOneDisp(
      */
     if (!ValidateProposedModeSetHwStateOneDispImp(pDispEvo, pProposed,
                                                   pProposedDisp, pWorkArea)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
+                  "TRACE IMP validation rejected configuration");
         pReplyDisp->status =
             NVKMS_SET_MODE_ONE_DISP_STATUS_FAILED_EXTENDED_GPU_CAPABILITIES_CHECK;
         return FALSE;
