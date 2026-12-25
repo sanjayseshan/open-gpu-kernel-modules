@@ -2350,8 +2350,14 @@ NvBool nvValidateModeForModeset(NVDpyEvoRec *pDpyEvo,
                              decidedYuv420Mode,
                              &flags,
                              pParams,
-                             &dummyInfoString,
+                             &validationInfo,
                              &dummyValidSyncs)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODE: ",
+                  "TRACE ValidateModeTimings rejected request; details follow");
+        if (validationInfo.length != 0) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODE DETAIL: ",
+                      validationInfoBuffer);
+        }
         return FALSE;
     }
 
