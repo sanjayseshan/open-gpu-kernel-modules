@@ -2043,6 +2043,11 @@ cliresCtrlCmdOsUnixFlushUserCache_IMPL
     NV0000_CTRL_OS_UNIX_FLUSH_USER_CACHE_PARAMS *pAddressSpaceParams
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pRmCliRes;
+    (void)pAddressSpaceParams;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     Memory *pMemory;
     MEMORY_DESCRIPTOR *pMemDesc;
     NvU64 start, end;
@@ -2144,6 +2149,8 @@ cliresCtrlCmdOsUnixFlushUserCache_IMPL
     }
 
     return NV_OK;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 static NV_STATUS
