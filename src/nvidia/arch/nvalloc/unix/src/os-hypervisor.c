@@ -54,12 +54,22 @@ static NV_STATUS nv_parse_config_params(const char *, const char *, const char, 
 
 void hypervisorSetHypervVgpuSupported_IMPL(POBJHYPERVISOR pHypervisor)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    pHypervisor->bIsHypervVgpuSupported = NV_FALSE;
+#else
     pHypervisor->bIsHypervVgpuSupported = NV_TRUE;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvBool hypervisorIsVgxHyper_IMPL(void)
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return NV_FALSE;
+#else
     return os_is_vgx_hyper();
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvBool hypervisorIsAC_IMPL(void)
@@ -78,6 +88,11 @@ NV_STATUS hypervisorInjectInterrupt_IMPL
     VGPU_NS_INTR   *pVgpuNsIntr
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pHypervisor;
+    (void)pVgpuNsIntr;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     NV_STATUS status = NV_ERR_NOT_SUPPORTED;
 
     if (pVgpuNsIntr->pVgpuVfioRef)
@@ -93,6 +108,8 @@ NV_STATUS hypervisorInjectInterrupt_IMPL
     }
 
     return status;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 HYPERVISOR_TYPE NV_API_CALL nv_get_hypervisor_type(void)
