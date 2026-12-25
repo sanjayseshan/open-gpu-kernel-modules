@@ -33,7 +33,7 @@
 #include <nvdevid.h>
 
 #if defined(NVX_OPENRM_OS_XP)
-extern void NTAPI KeFlushWriteBuffer(void);
+extern void __attribute__((stdcall)) KeFlushWriteBuffer(void);
 #endif
 
 #include <nverror.h>
@@ -195,7 +195,6 @@ NV_STATUS nvxUnix_osEventNotificationWithInfo(OBJGPU *, PEVENTNOTIFICATION,
                                                NvU32, NvU32, NvU16, void *,
                                                NvU32);
 #define osAllowPriorityOverride nvxUnix_osAllowPriorityOverride
-#define osApiLockAcquireConfigureFlags nvxUnix_osApiLockAcquireConfigureFlags
 #define osAllocatedRmClient nvxUnix_osAllocatedRmClient
 #define osFindNsPid nvxUnix_osFindNsPid
 #define osUidTokensEqual nvxUnix_osUidTokensEqual
