@@ -206,6 +206,26 @@ kgspBootstrapRiscvOSEarly_GA102
     kgspPopulateGspRmInitArgs(pGpu, pKernelGsp, NULL);
 
     {
+        MESSAGE_QUEUE_INIT_ARGUMENTS *pQueueArgs =
+            &pKernelGsp->pGspArgumentsCached->messageQueueInitArguments;
+        LogStr("NVX [OPENRM-GSP-MEM]: GSP args sharedPA=");
+        LogHex(pQueueArgs->sharedMemPhysAddr);
+        LogStr(" pageCount=");
+        LogHex(pQueueArgs->pageTableEntryCount);
+        LogStr(" cmdOffset=");
+        LogHex(pQueueArgs->cmdQueueOffset);
+        LogStr(" statusOffset=");
+        LogHex(pQueueArgs->statQueueOffset);
+        LogStr(" locklessCmdOffset=");
+        LogHex(pQueueArgs->locklessCmdQueueOffset);
+        LogStr(" locklessStatusOffset=");
+        LogHex(pQueueArgs->locklessStatQueueOffset);
+        LogStr(" gpuInstance=");
+        LogHex(pKernelGsp->pGspArgumentsCached->gpuInstance);
+        LogStr("\n");
+    }
+
+    {
         // Execute FWSEC to setup FRTS if we have a FRTS region
         if (kgspGetFrtsSize_HAL(pGpu, pKernelGsp) > 0)
         {
