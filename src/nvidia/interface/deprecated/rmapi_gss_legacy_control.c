@@ -53,6 +53,14 @@ NV_STATUS RmGssLegacyRpcCmd
     NvBool     bUseParamsDirectly = NV_FALSE;
     THREAD_STATE_NODE threadState;
 
+#if defined(NVX_OPENRM_OS_XP)
+    /* The upstream legacy GSS control is deprecated and unavailable on XP. */
+    (void)pSecInfo; (void)pContextInternal; (void)pArgs;
+    (void)pGpu; (void)pClient; (void)status; (void)gpuMaskRelease;
+    (void)pKernelParams; (void)bApiLockTaken; (void)bUseParamsDirectly;
+    return NV_ERR_NOT_SUPPORTED;
+#endif
+
     NV_ASSERT_OR_RETURN((pArgs->cmd & RM_GSS_LEGACY_MASK), NV_ERR_INVALID_STATE);
 
     if (((pArgs->cmd & RM_GSS_LEGACY_MASK_PRIVILEGED) == RM_GSS_LEGACY_MASK_PRIVILEGED) &&
