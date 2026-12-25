@@ -452,7 +452,11 @@ _kgraphicsPostSchedulingEnableHandler
         Heap *pHeap = GPU_GET_HEAP(pGpu);
         NvU32 pmaConfig = PMA_QUERY_SCRUB_ENABLED | PMA_QUERY_SCRUB_VALID;
 
-        NV_ASSERT_OK_OR_RETURN(pmaQueryConfigs(&pHeap->pmaObject, &pmaConfig));
+        NV_STATUS nvxPmaStatus = pmaQueryConfigs(&pHeap->pmaObject, &pmaConfig);
+        LogStr("NVX [OPENRM-GR-CB]: pmaQueryConfigs status=");
+        LogHex(nvxPmaStatus); LogStr(" config="); LogHex(pmaConfig); LogStr("\n");
+        if (nvxPmaStatus != NV_OK)
+            return nvxPmaStatus;
 
         //
         // Scrubber is also constructed from the same Fifo post scheduling
@@ -466,7 +470,12 @@ _kgraphicsPostSchedulingEnableHandler
         }
     }
 
-    return kgraphicsCreateGoldenImageChannel(pGpu, pKernelGraphics);
+    {
+        NV_STATUS nvxGoldenStatus = kgraphicsCreateGoldenImageChannel(pGpu, pKernelGraphics);
+        LogStr("NVX [OPENRM-GR-CB]: golden channel status=");
+        LogHex(nvxGoldenStatus); LogStr("\n");
+        return nvxGoldenStatus;
+    }
 }
 
 void
