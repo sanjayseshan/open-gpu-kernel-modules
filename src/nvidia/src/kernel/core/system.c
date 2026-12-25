@@ -28,6 +28,8 @@
 \***************************************************************************/
 
 #include "core/core.h"
+
+extern void LogStr(const char *);
 #include "core/system.h"
 #include "gpu/gpu.h"
 #include "gpu_mgr/gpu_mgr.h"
@@ -108,11 +110,13 @@ sysConstruct_IMPL(OBJSYS *pSys)
 
     _sysInitStaticConfig(pSys);
 
+    LogStr("NVX [OPENRM-INIT]: child object construction begin.\n");
     status = _sysCreateChildObjects(pSys);
     if (status != NV_OK)
     {
         goto failed;
     }
+    LogStr("NVX [OPENRM-INIT]: child object construction returned.\n");
 
     // Use the monotonic system clock for a unique value
     pOS = SYS_GET_OS(pSys);
@@ -131,24 +135,35 @@ sysConstruct_IMPL(OBJSYS *pSys)
         status = NV_ERR_GENERIC;
         goto failed;
     }
+    LogStr("NVX [OPENRM-INIT]: OS RM init callback returned.\n");
 
+    LogStr("NVX [OPENRM-INIT]: NvSwitch detection begin.\n");
     _sysNvSwitchDetection(pSys);
+    LogStr("NVX [OPENRM-INIT]: NvSwitch detection returned.\n");
 
     // init cpu state
+    LogStr("NVX [OPENRM-INIT]: CPU info init begin.\n");
     RmInitCpuInfo();
+    LogStr("NVX [OPENRM-INIT]: CPU info init returned.\n");
 
     // allocate locks, semaphores, whatever
+    LogStr("NVX [OPENRM-INIT]: RM locks init begin.\n");
     status = rmLocksAlloc(pSys);
     if (status != NV_OK)
         goto failed;
+    LogStr("NVX [OPENRM-INIT]: RM locks init returned.\n");
 
+    LogStr("NVX [OPENRM-INIT]: thread state init begin.\n");
     status = threadStateGlobalAlloc();
     if (status != NV_OK)
         goto failed;
+    LogStr("NVX [OPENRM-INIT]: thread state init returned.\n");
 
+    LogStr("NVX [OPENRM-INIT]: RMAPI init begin.\n");
     status = rmapiInitialize();
     if (status != NV_OK)
         goto failed;
+    LogStr("NVX [OPENRM-INIT]: RMAPI init returned.\n");
 
     return NV_OK;
 
@@ -447,24 +462,32 @@ coreInitializeRm(void)
     //
 
     // Portable runtime init
+    LogStr("NVX [OPENRM-INIT]: portInitialize begin.\n");
     status = portInitialize();
     if (status != NV_OK)
         return status;
+    LogStr("NVX [OPENRM-INIT]: portInitialize returned.\n");
 
     // Required before any NvLog (NV_PRINTF) calls
+    LogStr("NVX [OPENRM-INIT]: NvLog init begin.\n");
     NVLOG_INIT(NULL);
+    LogStr("NVX [OPENRM-INIT]: NvLog init returned.\n");
 
     // Required before any NV_PRINTF() calls
+    LogStr("NVX [OPENRM-INIT]: debug init begin.\n");
     if (!DBG_INIT())
     {
         status = NV_ERR_GENERIC;
         return status;
     }
+    LogStr("NVX [OPENRM-INIT]: debug init returned.\n");
 
     //
     // Initialize OBJSYS which spawns all the RM internal modules
     //
+    LogStr("NVX [OPENRM-INIT]: OBJSYS construction begin.\n");
     status = objCreate(&pSys, NVOC_NULL_OBJECT, OBJSYS);
+    LogStr("NVX [OPENRM-INIT]: OBJSYS construction returned.\n");
 
     nvAssertInit();
 

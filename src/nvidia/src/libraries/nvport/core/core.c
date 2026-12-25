@@ -22,6 +22,8 @@
  */
 #include "nvport/nvport.h"
 
+extern void LogStr(const char *);
+
 typedef struct _PORT_STATE
 {
     NvU32 initCount;
@@ -42,27 +44,35 @@ static PORT_STATE portState;
 /// @todo Add better way to initialize all modules
 NV_STATUS portInitialize(void)
 {
+    LogStr("NVX [OPENRM-INIT]: NvPort entered.\n");
     if (PORT_INC(portState.initCount) == 1)
     {
 #if PORT_IS_MODULE_SUPPORTED(debug)
+        LogStr("NVX [OPENRM-INIT]: NvPort debug begin.\n");
         portDbgInitialize();
 #endif
 #if PORT_IS_MODULE_SUPPORTED(atomic)
+        LogStr("NVX [OPENRM-INIT]: NvPort atomic begin.\n");
         portAtomicInit();
 #endif
 #if PORT_IS_MODULE_SUPPORTED(sync)
+        LogStr("NVX [OPENRM-INIT]: NvPort sync begin.\n");
         portSyncInitialize();
 #endif
 #if PORT_IS_MODULE_SUPPORTED(memory)
+        LogStr("NVX [OPENRM-INIT]: NvPort memory begin.\n");
         portMemInitialize();
 #endif
 #if PORT_IS_MODULE_SUPPORTED(crypto)
+        LogStr("NVX [OPENRM-INIT]: NvPort crypto begin.\n");
         portCryptoInitialize();
 #endif
 #if PORT_IS_MODULE_SUPPORTED(cpu)
+        LogStr("NVX [OPENRM-INIT]: NvPort CPU begin.\n");
         portCpuInitialize();
 #endif
     }
+    LogStr("NVX [OPENRM-INIT]: NvPort returned.\n");
     return NV_OK;
 }
 

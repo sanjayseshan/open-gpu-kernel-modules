@@ -28,6 +28,8 @@
  */
 
 #include "nvport/nvport.h"
+
+extern void LogStr(const char *);
 #include <nvport/safe.h>
 
 #if !PORT_IS_MODULE_SUPPORTED(debug)
@@ -693,7 +695,9 @@ portMemInitialize(void)
     portMemGlobals.mainTracking.pPrev = &portMemGlobals.mainTracking;
     PORT_MEM_COUNTER_INIT(&portMemGlobals.mainTracking.counter);
     PORT_MEM_LIST_INIT(&portMemGlobals.mainTracking);
+    LogStr("NVX [OPENRM-INIT]: memory tracking lock init begin.\n");
     PORT_MEM_LOCK_INIT(portMemGlobals.trackingLock);
+    LogStr("NVX [OPENRM-INIT]: memory tracking lock init returned.\n");
 
 #if PORT_MEM_TRACK_USE_LIMIT
     // Initialize process heap limit to max int (i.e. no limit)
@@ -731,13 +735,16 @@ portMemInitialize(void)
         // Use the same impl for both paged and nonpaged.
         portMemGlobals.alloc.paged.pImpl    = &portMemGlobals.alloc.pagedImpl;
         portMemGlobals.alloc.nonPaged.pImpl = &portMemGlobals.alloc.pagedImpl;
+        LogStr("NVX [OPENRM-INIT]: allocator tracking init begin.\n");
         portMemInitializeAllocatorTracking(NULL,
                              &portMemGlobals.alloc.pagedImpl.tracking
                              PORT_MEM_CALLERINFO_COMMA_PARAM);
         portMemGlobals.alloc.paged.pTracking    = &portMemGlobals.alloc.pagedImpl.tracking;
         portMemGlobals.alloc.nonPaged.pTracking = &portMemGlobals.alloc.pagedImpl.tracking;
     }
+    LogStr("NVX [OPENRM-INIT]: memory log init begin.\n");
     PORT_MEM_LOG_INIT();
+    LogStr("NVX [OPENRM-INIT]: memory log init returned.\n");
 }
 void
 portMemShutdown(NvBool bForceSilent)
