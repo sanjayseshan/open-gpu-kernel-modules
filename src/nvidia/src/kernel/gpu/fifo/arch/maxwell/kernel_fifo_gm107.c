@@ -296,7 +296,9 @@ kfifoStatePreUnload_GM107
         sliLoopReentrancy = gpumgrSLILoopReentrancyPop(pGpu);
 
         // Ask host to stop snooping
+#if !defined(NVX_WIN98_DIAG_FIFO_SKIP_BAR1_SNOOP_STOP)
         kfifoSetupBar1UserdSnoop_HAL(pGpu, pKernelFifo, NV_FALSE, 0);
+#endif
 
         // Restore the reentrancy count
         gpumgrSLILoopReentrancyPush(pGpu, sliLoopReentrancy);
