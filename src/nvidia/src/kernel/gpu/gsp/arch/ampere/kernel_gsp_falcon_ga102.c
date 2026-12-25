@@ -42,6 +42,11 @@
 extern void LogStr(const char *);
 extern void LogHex(unsigned long long);
 extern void nvx_openrm_get_time_diag(NvU64 *freqOut, NvU32 *fallbackOut);
+#ifndef NVX_FLCN_POLL_LIMIT
+/* Diagnostic: bound falcon DMA polling by iteration count, not by the shared
+ * thread-state deadline, so a wrong clock cannot end FWSEC early. */
+#define NVX_FLCN_POLL_LIMIT 4000000U
+#endif
 
 
 static GpuWaitConditionFunc s_dmaPollCondFunc;
@@ -94,7 +99,41 @@ s_dmaPoll_GA102
         data.pollValue = DRF_DEF(_PFALCON, _FALCON_DMATRFCMD, _IDLE, _TRUE);
     }
 
+#if defined(NVX_OPENRM_OS_XP)
+    {
+        /*
+         * Diagnostic: bound falcon DMA polling by iteration count, not by the
+         * shared thread-state deadline, so a wrong clock cannot end FWSEC early.
+         */
+        RMTIMEOUT nvxTimeout;
+        NvU32 nvxPolls = 0;
+        NvBool nvxSharedLogged = NV_FALSE;
+
+        status = NV_OK;
+        gpuSetTimeout(pGpu, GPU_TIMEOUT_DEFAULT, &nvxTimeout, 0);
+        while (!s_dmaPollCondFunc(pGpu, &data))
+        {
+            if (!nvxSharedLogged && gpuCheckTimeout(pGpu, &nvxTimeout) == NV_ERR_TIMEOUT)
+            {
+                nvxSharedLogged = NV_TRUE;
+                LogStr("NVX [OPENRM-FLCN-DMA]: shared deadline expired polls=");
+                LogHex(nvxPolls);
+                LogStr("\n");
+            }
+            if (++nvxPolls > NVX_FLCN_POLL_LIMIT)
+            {
+                LogStr("NVX [OPENRM-FLCN-DMA]: poll limit reached polls=");
+                LogHex(nvxPolls);
+                LogStr("\n");
+                status = NV_ERR_TIMEOUT;
+                break;
+            }
+            osSpinLoop();
+        }
+    }
+#else
     status = gpuTimeoutCondWait(pGpu, s_dmaPollCondFunc, &data, NULL);
+#endif
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "Error while waiting for Falcon DMA; mode: %d, status: 0x%08x\n", mode, status);
