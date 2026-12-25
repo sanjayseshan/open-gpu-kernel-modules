@@ -492,12 +492,10 @@ gpuGetChildrenOrder_GM200(OBJGPU *pGpu, NvU32 *pNumEntries)
 static const GPUCHILDPRESENT gpuChildrenPresent_GM200[] =
 {
     GPU_CHILD_PRESENT(OBJTMR, 1),
-    GPU_CHILD_PRESENT(KernelMIGManager, 1),
     GPU_CHILD_PRESENT(KernelGraphicsManager, 1),
     GPU_CHILD_PRESENT(KernelRc, 1),
     GPU_CHILD_PRESENT(Intr, 1),
     GPU_CHILD_PRESENT(NvDebugDump, 1),
-    GPU_CHILD_PRESENT(OBJGPUMON, 1),
     GPU_CHILD_PRESENT(OBJSWENG, 1),
     GPU_CHILD_PRESENT(KernelBif, 1),
     GPU_CHILD_PRESENT(KernelBus, 1),
