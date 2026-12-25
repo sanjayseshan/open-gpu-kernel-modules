@@ -1028,7 +1028,7 @@ void ClearIncompatibleHwHeadsMaskOneDisp(const NVDispEvoRec *pDispEvo,
                          "NVX ASSIGN: mode split change apiHead=%u dpy=0x%08x oldHeads=0x%08x oldTwo=%u newTwo=%u clockKHz=%u raster=%ux%u\n",
                          apiHead, nvDpyIdListToNvU32(pProposedApiHead->dpyIdList),
                          pProposedApiHead->hwHeadsMask, current2Heads1OrState,
-                         new2Heads1OrState, pProposedApiHead->timings.pixelClock,
+                         new2Heads1OrState, (NvU32)pProposedApiHead->timings.pixelClockHz / 1000U,
                          pProposedApiHead->timings.rasterSize.x,
                          pProposedApiHead->timings.rasterSize.y);
             ClearHwHeadsMaskOneApiHead(pDispEvo, apiHead, pProposed);

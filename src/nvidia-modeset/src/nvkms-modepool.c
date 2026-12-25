@@ -2331,6 +2331,11 @@ NvBool nvValidateModeForModeset(NVDpyEvoRec *pDpyEvo,
     EvoValidateModeFlags flags;
     struct NvKmsModeValidationValidSyncs dummyValidSyncs;
     enum NvYuv420Mode decidedYuv420Mode = NV_YUV420_MODE_NONE;
+    char validationInfoBuffer[2048];
+    NVEvoInfoStringRec validationInfo;
+
+    nvInitInfoString(&validationInfo, validationInfoBuffer,
+                     sizeof(validationInfoBuffer));
 
     if (!ConstructModeTimingsMetaData(pDpyEvo,
                                       pParams,

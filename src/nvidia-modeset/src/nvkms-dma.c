@@ -84,16 +84,16 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
 
     /* Upstream's sfence orders CPU stores but does not write back dirty
      * cached XP MDL lines. Publish the exact newly-written ring ranges before
-     * advancing PUT; retain upstream's BAR1 copy and its own sync path. */
-    if (!p->dma.isBar1Mapping) {
+     * advancing PUT (620 dropped the BAR1 shadow, so this is always needed). */
+    {
         char message[224];
         nvkms_snprintf(message, sizeof(message),
-            "before sync class=0x%08x instance=%u old=%u new=%u base=%08x:%08x buffer=%08x:%08x offsetMax=%u bar1=%u\n",
+            "before sync class=0x%08x instance=%u old=%u new=%u base=%08x:%08x buffer=%08x:%08x offsetMax=%u\n",
             pChannel->hwclass, pChannel->instance, p->put_offset, putOffset,
             (NvU32)((NvU64)(NvUPtr)p->base >> 32),
             (NvU32)(NvUPtr)p->base,
             (NvU32)((NvU64)(NvUPtr)p->buffer >> 32),
-            (NvU32)(NvUPtr)p->buffer, p->offset_max, p->dma.isBar1Mapping);
+            (NvU32)(NvUPtr)p->buffer, p->offset_max);
         nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-SYNC: ", message);
         if (putOffset < p->put_offset) {
             if (!nvx_nvkms_sync_evo_dma(p->base + p->put_offset,
@@ -116,7 +116,7 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
             nvkms_snprintf(message, sizeof(message),
                 "kick slot=%u class=0x%08x instance=%u put=%u get=%u\n",
                 slot, pChannel->hwclass, pChannel->instance, putOffset,
-                nvDmaLoadPioMethod(p->control[0], NV917D_GET));
+                nvDmaLoadPioMethod(p->control, NVC57D_GET));
             nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-KICK: ", message);
             for (word = 0; word < 12; word++) {
                 nvkms_snprintf(message, sizeof(message), "pb[%u]=0x%08x\n",
@@ -313,7 +313,7 @@ static NvBool EvoCheckNotifier(const NVDispEvoRec *pDispEvo,
             nvx_nvkms_diag_evo_fault(p->base,
                                      p->offset_max / sizeof(NvU32),
                                      p->put_offset,
-                                     EvoCoreReadGet(p, sd), val);
+                                     EvoCoreReadGet(p), val);
             nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO-FAULT: ",
                       "TRACE after XP fault dump");
             EvoWriteNotifier(pNotifier, done_value << done_base_bit);
