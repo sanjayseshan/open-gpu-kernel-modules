@@ -1533,6 +1533,16 @@ gpuCreateChildObjects
             NVOC_CLASS_ID classId = pChildTypeCur->classId;
 
             rmStatus = gpuGetChildInfo(classId, i, &childInfoCur);
+            if (rmStatus != NV_OK)
+            {
+                LogStr("NVX [OPENRM-GPU]: child info lookup failed class=");
+                LogHex(classId);
+                LogStr(" instance=");
+                LogHex(i);
+                LogStr(" status=");
+                LogHex(rmStatus);
+                LogStr("\n");
+            }
 
             NV_ASSERT(rmStatus == NV_OK);
 
@@ -1550,6 +1560,15 @@ gpuCreateChildObjects
                 }
                 else if (rmStatus != NV_OK)
                 {
+                    LogStr("NVX [OPENRM-GPU]: child object create failed class=");
+                    LogHex(classId);
+                    LogStr(" instance=");
+                    LogHex(i);
+                    LogStr(" early=");
+                    LogHex(bConstructEarly);
+                    LogStr(" status=");
+                    LogHex(rmStatus);
+                    LogStr("\n");
                     return rmStatus;
                 }
             }
