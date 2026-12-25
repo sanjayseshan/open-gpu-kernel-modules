@@ -35,6 +35,10 @@
 #include "published/ampere/ga102/dev_riscv_pri.h"
 #include "published/ampere/ga102/dev_fbif_v4.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+extern void nvx_openrm_get_time_diag(NvU64 *freqOut, NvU32 *fallbackOut);
+
 
 #define PRE_RESET_PRE_SILICON_TIMEOUT_US    300000
 #define PRE_RESET_TIMEOUT_US                150
@@ -167,6 +171,11 @@ void kflcnSwitchToFalcon_GA102
     if (status != NV_OK)
     {
         NV_ASSERT_OK_FAILED("Failed to switch core to Falcon mode", status);
+        LogStr("NVX [OPENRM-FLCN]: SwitchToFalcon failed status=");
+        LogHex(status);
+        LogStr(" bcrCtrl=");
+        LogHex(bcrCtrl);
+        LogStr("\n");
     }
     else
     {
@@ -189,6 +198,7 @@ kflcnPreResetWait_GA102
 {
     NvU32 hwcfg2;
     RMTIMEOUT timeout;
+    NvU64 nvxStartNs = 0;
     NvU32 flags = (GPU_TIMEOUT_FLAGS_TMR |
                    GPU_TIMEOUT_FLAGS_BYPASS_THREAD_STATE |
                    GPU_TIMEOUT_FLAGS_BYPASS_JOURNAL_LOG);
@@ -198,6 +208,7 @@ kflcnPreResetWait_GA102
         return NV_OK;
     }
 
+    (void)osGetCurrentTick(&nvxStartNs);
     hwcfg2 = kflcnRegRead_HAL(pGpu, pKernelFlcn, NV_PFALCON_FALCON_HWCFG2);
 
     if (IS_SILICON(pGpu))
@@ -213,6 +224,19 @@ kflcnPreResetWait_GA102
     {
         if (gpuCheckTimeout(pGpu, &timeout) == NV_ERR_TIMEOUT)
         {
+            NvU64 nvxEndNs = 0, nvxFreq = 0;
+            NvU32 nvxFallback = 0;
+            (void)osGetCurrentTick(&nvxEndNs);
+            nvx_openrm_get_time_diag(&nvxFreq, &nvxFallback);
+            LogStr("NVX [OPENRM-FLCN]: PreResetWait timeout hwcfg2=");
+            LogHex(hwcfg2);
+            LogStr(" elapsedNs=");
+            LogHex(nvxEndNs >= nvxStartNs ? nvxEndNs - nvxStartNs : 0);
+            LogStr(" qpcFreq=");
+            LogHex(nvxFreq);
+            LogStr(" qpcFb=");
+            LogHex(nvxFallback);
+            LogStr("\n");
             break;
         }
 
