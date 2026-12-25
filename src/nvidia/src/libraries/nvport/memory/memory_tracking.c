@@ -32,6 +32,11 @@
 extern void LogStr(const char *);
 #include <nvport/safe.h>
 
+#if defined(NVX_NT31)
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#endif
+
 #if !PORT_IS_MODULE_SUPPORTED(debug)
 #error "DEBUG module must be present for memory tracking"
 #endif
@@ -1022,7 +1027,19 @@ _portMemAllocatorAlloc
         {
             return NULL;
         }
+#if defined(NVX_NT31)
+        LogStr("NVX [NT31-ALLOC-WRAP]: call allocator object=");
+        LogHex((unsigned long long)(NvUPtr)pAlloc);
+        LogStr(" fn=");
+        LogHex((unsigned long long)(NvUPtr)pAlloc->_portAlloc);
+        LogStr(" bytes=");
+        LogHex((unsigned long long)paddedLength);
+        LogStr("\n");
+#endif
         pMem = pAlloc->_portAlloc(pAlloc, paddedLength);
+#if defined(NVX_NT31)
+        LogStr("NVX [NT31-ALLOC-WRAP]: allocator returned\n");
+#endif
     }
     if (pMem != NULL)
     {

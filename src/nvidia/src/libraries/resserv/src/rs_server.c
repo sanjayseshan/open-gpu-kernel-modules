@@ -216,7 +216,12 @@ serverConstruct
 )
 {
     NvU32 i;
-    PORT_MEM_ALLOCATOR *pAllocator = portMemAllocatorCreateNonPaged();
+    PORT_MEM_ALLOCATOR *pAllocator;
+    extern void LogStr(const char *);
+
+    LogStr("NVX [RS-SERVER]: allocator create begin\n");
+    pAllocator = portMemAllocatorCreateNonPaged();
+    LogStr("NVX [RS-SERVER]: allocator create returned\n");
 
     pServer->privilegeLevel     = privilegeLevel;
     pServer->bConstructed       = NV_TRUE;
@@ -230,7 +235,9 @@ serverConstruct
     pServer->roTopLockApiMask   = 0;
     /* pServer->bUnlockedParamCopy is set in _rmapiLockAlloc */
 
+    LogStr("NVX [RS-SERVER]: client list allocation begin\n");
     pServer->pClientSortedList = PORT_ALLOC(pAllocator, sizeof(RsClientList)*RS_CLIENT_HANDLE_BUCKET_COUNT);
+    LogStr("NVX [RS-SERVER]: client list allocation returned\n");
     if (NULL == pServer->pClientSortedList)
         goto fail;
 
@@ -240,7 +247,9 @@ serverConstruct
     }
     pServer->clientCurrentHandleIndex = 0;
 
+    LogStr("NVX [RS-SERVER]: client lock create begin\n");
     pServer->pClientListLock = portSyncRwLockCreate(pAllocator);
+    LogStr("NVX [RS-SERVER]: client lock create returned\n");
     if (pServer->pClientListLock == NULL)
         goto fail;
 
@@ -258,13 +267,16 @@ serverConstruct
     pServer->topLockOwnerTid = ~0;
 #endif
 
+    LogStr("NVX [RS-SERVER]: share map lock create begin\n");
     pServer->pShareMapLock = portSyncSpinlockCreate(pAllocator);
+    LogStr("NVX [RS-SERVER]: share map lock create returned\n");
 
     mapInitIntrusive(&pServer->shareMap);
 
     listInit(&pServer->defaultInheritedSharePolicyList, pAllocator);
     listInit(&pServer->globalInternalSharePolicyList, pAllocator);
 
+    LogStr("NVX [RS-SERVER]: share policies init begin\n");
     if (NV_OK != serverInitGlobalSharePolicies(pServer))
     {
         mapDestroy(&pServer->shareMap);
@@ -272,9 +284,12 @@ serverConstruct
         listDestroy(&pServer->globalInternalSharePolicyList);
         goto fail;
     }
+    LogStr("NVX [RS-SERVER]: share policies init returned\n");
 
     listInitIntrusive(&pServer->disabledClientList);
+    LogStr("NVX [RS-SERVER]: disabled client lock create begin\n");
     pServer->pDisabledClientListLock = portSyncSpinlockCreate(pAllocator);
+    LogStr("NVX [RS-SERVER]: disabled client lock create returned\n");
 
     return NV_OK;
 fail:

@@ -71,10 +71,13 @@ rmapiInitialize
 {
     NV_STATUS         status = NV_OK;
     API_SECURITY_INFO secInfo = {0};
+    extern void LogStr(const char *);
 
     NV_ASSERT(!g_bResServInit);
 
+    LogStr("NVX [RMAPI]: lock allocation begin\n");
     status = _rmapiLockAlloc();
+    LogStr("NVX [RMAPI]: lock allocation returned\n");
 
     if (status != NV_OK)
     {
@@ -82,15 +85,21 @@ rmapiInitialize
         goto failed;
     }
 
+    LogStr("NVX [RMAPI]: control cache init begin\n");
     status = rmapiControlCacheInit();
+    LogStr("NVX [RMAPI]: control cache init returned\n");
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "*** Cannot initialize rmapi cache\n");
         goto failed_free_lock;
     }
 
+    LogStr("NVX [RMAPI]: resource info init begin\n");
     RsResInfoInitialize();
+    LogStr("NVX [RMAPI]: resource info init returned\n");
+    LogStr("NVX [RMAPI]: server construct begin\n");
     status = serverConstruct(&g_resServ, RS_PRIV_LEVEL_HOST, 0);
+    LogStr("NVX [RMAPI]: server construct returned\n");
 
     if (status != NV_OK)
     {
@@ -98,24 +107,30 @@ rmapiInitialize
         goto failed_free_cache;
     }
 
+    LogStr("NVX [RMAPI]: serverSetClientHandleBase\n");
     serverSetClientHandleBase(&g_resServ, RS_CLIENT_HANDLE_BASE);
 
+    LogStr("NVX [RMAPI]: listInit\n");
     listInit(&g_clientListBehindGpusLock, g_resServ.pAllocator);
     listInit(&g_userInfoList, g_resServ.pAllocator);
+    LogStr("NVX [RMAPI]: multimapInit\n");
     multimapInit(&g_osInfoList, g_resServ.pAllocator);
 
     secInfo.privLevel         = RS_PRIV_LEVEL_KERNEL;
     secInfo.paramLocation     = PARAM_LOCATION_KERNEL;
 
+    LogStr("NVX [RMAPI]: _rmapiInitInterface\n");
     _rmapiInitInterface(&g_RmApiList[RMAPI_EXTERNAL],                NULL,     NV_FALSE /* bTlsInternal */,  NV_FALSE /* bApiLockInternal */, NV_FALSE /* bGpuLockInternal */);
     _rmapiInitInterface(&g_RmApiList[RMAPI_EXTERNAL_KERNEL],         &secInfo, NV_FALSE /* bTlsInternal */,  NV_FALSE /* bApiLockInternal */, NV_FALSE /* bGpuLockInternal */);
     _rmapiInitInterface(&g_RmApiList[RMAPI_MODS_LOCK_BYPASS],        &secInfo, NV_FALSE /* bTlsInternal */,  NV_TRUE  /* bApiLockInternal */, NV_TRUE  /* bGpuLockInternal */);
     _rmapiInitInterface(&g_RmApiList[RMAPI_API_LOCK_INTERNAL],       &secInfo, NV_TRUE  /* bTlsInternal */,  NV_TRUE  /* bApiLockInternal */, NV_FALSE /* bGpuLockInternal */);
     _rmapiInitInterface(&g_RmApiList[RMAPI_GPU_LOCK_INTERNAL],       &secInfo, NV_TRUE  /* bTlsInternal */,  NV_TRUE  /* bApiLockInternal */, NV_TRUE  /* bGpuLockInternal */);
 
+    LogStr("NVX [RMAPI]: rmapiInitStubInterface\n");
     rmapiInitStubInterface(&g_RmApiList[RMAPI_STUBS]);
 
     g_bResServInit = NV_TRUE;
+    LogStr("NVX [RMAPI]: return NV_OK\n");
 
     return NV_OK;
 
