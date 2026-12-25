@@ -392,6 +392,9 @@ osHandleGpuLost
         gpuSetDisconnectedProperties(pGpu);
 
         // Trigger the OS's PCI recovery mechanism
+#if defined(NVX_OPENRM_OS_XP)
+        (void) RmLogGpuCrash(pGpu);
+#else
         if (nv_pci_trigger_recovery(nv) != NV_OK)
         {
             //
@@ -411,6 +414,7 @@ osHandleGpuLost
             //
             osModifyGpuSwStatePersistence(pGpu->pOsGpuInfo, NV_TRUE);
         }
+#endif /* NVX_OPENRM_OS_XP */
 
         OBJSYS *pSys = SYS_GET_INSTANCE();
         OBJCL  *pCl  = SYS_GET_CL(pSys);
@@ -686,16 +690,7 @@ osInitNvMapping(
         }
     }
 
-    if (!os_is_vgx_hyper())
-    {
-        pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
-    }
-    else
-    {
-        {
-            pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
-        }
-    }
+    pGpu->setProperty(pGpu, PDB_PROP_GPU_ALLOW_PAGE_RETIREMENT, NV_TRUE);
 
     if ((osReadRegistryDword(NULL,
                              NV_REG_PRESERVE_VIDEO_MEMORY_ALLOCATIONS,
@@ -779,7 +774,7 @@ RmSetConsolePreservationParams(OBJGPU *pGpu)
     // PDB_PROP_GPU_PRIMARY_DEVICE should be NV_FALSE for vGPU configuration so
     // return early
     //
-    if (os_is_vgx_hyper() || IS_VIRTUAL(pGpu))
+    if (IS_VIRTUAL(pGpu))
         return;
 
     if (!gpuFuseSupportsDisplay_HAL(pGpu))
@@ -906,14 +901,18 @@ RmInitNvDevice(
         return;
     }
 
-    os_disable_console_access();
+    #if !defined(NVX_OPENRM_OS_XP)
+        os_disable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
     status->rmStatus = gpumgrStateInitGpu(pGpu);
     if (status->rmStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "*** Cannot initialize the device\n");
         RM_SET_ERROR(*status, RM_INIT_GPU_STATE_INIT_FAILED);
+        #if !defined(NVX_OPENRM_OS_XP)
         os_enable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
         return;
     }
     nvp->flags |= NV_INIT_FLAG_GPU_STATE;
@@ -943,12 +942,16 @@ RmInitNvDevice(
         NV_PRINTF(LEVEL_ERROR,
                   "*** Cannot load state into the device\n");
         RM_SET_ERROR(*status, RM_INIT_GPU_LOAD_FAILED);
+        #if !defined(NVX_OPENRM_OS_XP)
         os_enable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
         return;
     }
     nvp->flags |= NV_INIT_FLAG_GPU_STATE_LOAD;
 
-    os_enable_console_access();
+    #if !defined(NVX_OPENRM_OS_XP)
+        os_enable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
     status->rmStatus = gpuPerformUniversalValidation_HAL(pGpu);
     if (status->rmStatus != NV_OK)
@@ -1314,7 +1317,9 @@ NvBool RmPartiallyInitAdapter(
     NV_PRINTF(LEVEL_INFO, "%s: %04x:%02x:%02x.0\n", __FUNCTION__,
               nv->pci_info.domain, nv->pci_info.bus, nv->pci_info.slot);
 
-    nv_start_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_start_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
     return NV_TRUE;
 }
@@ -1797,7 +1802,9 @@ NvBool RmInitAdapter(
 
     // UNLOCK: release GPUs lock
     rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
-    nv_start_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_start_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
     nvp->status = NV_OK;
 
@@ -1993,7 +2000,9 @@ void RmShutdownAdapter(
             rmapiSetDelPendingClientResourcesFromGpuMask(NVBIT(gpuInstance));
             rmapiDelPendingDevices(NVBIT(gpuInstance));
 
-            os_disable_console_access();
+            #if !defined(NVX_OPENRM_OS_XP)
+        os_disable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
             if (nvp->flags & NV_INIT_FLAG_GPU_STATE_LOAD)
             {
@@ -2007,7 +2016,9 @@ void RmShutdownAdapter(
                 NV_ASSERT(rmStatus == NV_OK);
             }
 
-            os_enable_console_access();
+            #if !defined(NVX_OPENRM_OS_XP)
+        os_enable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
             //if (nvp->flags & NV_INIT_FLAG_HAL)
               //  destroyHal(pDev);
@@ -2051,7 +2062,9 @@ void RmPartiallyDisableAdapter(
 {
     NV_PRINTF(LEVEL_INFO, "%s: RM is in SW Persistence mode\n", __FUNCTION__);
 
-    nv_stop_rc_timer(nv);
+    #if !defined(NVX_OPENRM_OS_XP)
+        nv_stop_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 }
 
 void RmDisableAdapter(
@@ -2105,7 +2118,9 @@ void RmDisableAdapter(
     // LOCK: acquire GPUs lock
     if (rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_DESTROY) == NV_OK)
     {
+        #if !defined(NVX_OPENRM_OS_XP)
         nv_stop_rc_timer(nv);
+#endif /* !NVX_OPENRM_OS_XP */
 
         OBJSYS    *pSys = SYS_GET_INSTANCE();
         OBJCL     *pCl  = SYS_GET_CL(pSys);
@@ -2122,7 +2137,9 @@ void RmDisableAdapter(
             nvp->flags &= ~NV_INIT_FLAG_FIFO_WATCHDOG;
         }
 
+        #if !defined(NVX_OPENRM_OS_XP)
         os_disable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
         if (nvp->flags & NV_INIT_FLAG_GPU_STATE_LOAD)
         {
@@ -2131,7 +2148,9 @@ void RmDisableAdapter(
             nvp->flags &= ~NV_INIT_FLAG_GPU_STATE_LOAD;
         }
 
+        #if !defined(NVX_OPENRM_OS_XP)
         os_enable_console_access();
+#endif /* !NVX_OPENRM_OS_XP */
 
         // UNLOCK: release GPUs lock
         rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
@@ -2229,6 +2248,11 @@ osRemoveGpu(
     NvU8 device
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    PORT_UNREFERENCED_VARIABLE(domain);
+    PORT_UNREFERENCED_VARIABLE(bus);
+    PORT_UNREFERENCED_VARIABLE(device);
+#else
     void   *handle;
 
     handle = os_pci_init_handle(domain, bus, device, 0, NULL, NULL);
@@ -2236,6 +2260,8 @@ osRemoveGpu(
     {
         os_pci_remove(handle);
     }
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 /*
