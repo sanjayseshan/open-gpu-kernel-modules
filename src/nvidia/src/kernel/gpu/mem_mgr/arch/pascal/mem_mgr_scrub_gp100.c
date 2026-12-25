@@ -33,6 +33,9 @@
 #include "kernel/gpu/fifo/kernel_fifo.h"
 #include "platform/sli/sli.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 /*!
  * Performs initialization that is dependant on work done in gpuStateLoad() such
  * as channel initialization.
@@ -63,7 +66,11 @@ memmgrScrubHandlePostSchedulingEnable_GP100
          memmgrIsPmaInitialized(pMemoryManager) &&
          !(bIsMIGEnabled && IS_VIRTUAL(pGpu) && !bIsVgpuLegacyPolicy))
     {
-        NV_ASSERT_OK_OR_RETURN(scrubberConstruct(pGpu, pHeap));
+        NV_STATUS nvxScrubberStatus = scrubberConstruct(pGpu, pHeap);
+        LogStr("NVX [OPENRM-SCRUB]: scrubberConstruct status=");
+        LogHex(nvxScrubberStatus); LogStr("\n");
+        if (nvxScrubberStatus != NV_OK)
+            return nvxScrubberStatus;
     }
 
     if (pMemoryManager->bSysmemCompressionSupportDef &&
