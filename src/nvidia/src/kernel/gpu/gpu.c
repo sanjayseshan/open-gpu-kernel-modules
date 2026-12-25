@@ -3978,6 +3978,12 @@ gpuStateUnload_IMPL
         return rmStatus;
     }
 
+#if defined(NVX_WIN98_DIAG_GPU_PREUNLOAD_ONLY)
+    // Diagnostic: keep engine state loaded after the global pre-unload stage.
+    pGpu->bStateUnloading = NV_FALSE;
+    return NV_OK;
+#endif
+
     //
     // Skip the gpuInitVideoLogging() and gpuFreeVideoLogging() sequences when GPU_STATE_FLAGS_PRESERVING is set
     // for iGPUs. It appears that dGPU intentionally performs alloc/free of the VideoLogging buffer during the
