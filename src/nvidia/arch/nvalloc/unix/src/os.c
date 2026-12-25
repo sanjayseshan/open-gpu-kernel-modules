@@ -5039,7 +5039,9 @@ osAddRecordForCrashLog
     NvU32 length
 )
 {
+#if !defined(NVX_OPENRM_OS_XP)
     os_add_record_for_crashLog(pBuffer, length);
+#endif
 }
 
 /*
@@ -5053,7 +5055,9 @@ osDeleteRecordForCrashLog
     void *pBuffer
 )
 {
+#if !defined(NVX_OPENRM_OS_XP)
     os_delete_record_for_crashLog(pBuffer);
+#endif
 }
 
 /*
@@ -5231,7 +5235,12 @@ osAllocateTemporaryFile
     NvU64 size
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)ppFile; (void)size;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     return os_allocate_temporary_file(ppFile, size);
+#endif
 }
 
 /*
@@ -5247,7 +5256,9 @@ osCloseFile
     void *pFile
 )
 {
+#if !defined(NVX_OPENRM_OS_XP)
     os_close_file(pFile);
+#endif
 }
 
 /*
@@ -5271,7 +5282,12 @@ osWriteToFile
     NvU64 offset
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pFile; (void)pBuffer; (void)size; (void)offset;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     return os_write_file(pFile, pBuffer, size, offset);
+#endif
 }
 
 /*
@@ -5295,7 +5311,12 @@ osReadFromFile
     NvU64 offset
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pFile; (void)pBuffer; (void)size; (void)offset;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     return os_read_file(pFile, pBuffer, size, offset);
+#endif
 }
 
 /*
