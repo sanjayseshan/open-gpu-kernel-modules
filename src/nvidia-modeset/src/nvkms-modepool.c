@@ -2026,7 +2026,11 @@ NvBool nvValidateModeForModeset(NVDpyEvoRec *pDpyEvo,
     struct NvKmsMode kmsMode = *pKmsMode;
     NVT_VIDEO_INFOFRAME_CTRL infoFrameCtrl;
     struct NvKmsModeValidationValidSyncs dummyValidSyncs;
+    char validationInfoBuffer[2048];
+    NVEvoInfoStringRec validationInfo;
 
+    nvInitInfoString(&validationInfo, validationInfoBuffer,
+                     sizeof(validationInfoBuffer));
     nvkms_memset(pTimingsEvo, 0, sizeof(*pTimingsEvo));
 
     if (!ConstructModeTimingsMetaData(pDpyEvo,
@@ -2041,8 +2045,14 @@ NvBool nvValidateModeForModeset(NVDpyEvoRec *pDpyEvo,
                              pKmsMode,
                              &flags,
                              pParams,
-                             &dummyInfoString,
+                             &validationInfo,
                              &dummyValidSyncs)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODE: ",
+                  "TRACE ValidateModeTimings rejected request; details follow");
+        if (validationInfo.length != 0) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODE DETAIL: ",
+                      validationInfoBuffer);
+        }
         return FALSE;
     }
 
