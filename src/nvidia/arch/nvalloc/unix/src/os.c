@@ -75,11 +75,30 @@ ct_assert(NV_RM_PAGE_SIZE == RM_PAGE_SIZE);
 ct_assert(NV_RM_PAGE_MASK == RM_PAGE_MASK);
 ct_assert(NV_RM_PAGE_SHIFT == RM_PAGE_SHIFT);
 
+#if defined(NVX_OPENRM_OS_XP)
+typedef struct
+{
+    NvU32 euid;
+    NvU32 pid;
+} NVX_OPENRM_TOKEN_USER, *PNVX_OPENRM_TOKEN_USER;
+#define TOKEN_USER NVX_OPENRM_TOKEN_USER
+#define PTOKEN_USER PNVX_OPENRM_TOKEN_USER
+#ifndef OS_RUGO
+#define OS_RUGO 0444
+#endif
+#ifndef OS_XUGO
+#define OS_XUGO 0111
+#endif
+#ifndef OS_RUSR
+#define OS_RUSR 0400
+#endif
+#else
 typedef struct
 {
     NvU32 euid;
     NvU32 pid;
 } TOKEN_USER, *PTOKEN_USER;
+#endif
 
 struct OS_RM_CAPS
 {
