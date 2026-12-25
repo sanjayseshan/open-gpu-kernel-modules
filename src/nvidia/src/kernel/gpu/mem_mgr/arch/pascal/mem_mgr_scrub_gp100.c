@@ -31,6 +31,9 @@
 #include "kernel/gpu/mig_mgr/kernel_mig_manager.h"
 #include "kernel/gpu/fifo/kernel_fifo.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 static NV_STATUS _memmgrPostSchedulingEnableHandler_GP100(OBJGPU *, void *);
 static NV_STATUS _memmgrPreSchedulingDisableHandler_GP100(OBJGPU *, void *);
 
@@ -88,7 +91,11 @@ _memmgrPostSchedulingEnableHandler_GP100
          memmgrIsPmaInitialized(pMemoryManager) &&
          !(bIsMIGEnabled && IS_VIRTUAL(pGpu) && !bIsVgpuLegacyPolicy))
     {
-        NV_ASSERT_OK_OR_RETURN(scrubberConstruct(pGpu, pHeap));
+        NV_STATUS nvxScrubberStatus = scrubberConstruct(pGpu, pHeap);
+        LogStr("NVX [OPENRM-SCRUB]: scrubberConstruct status=");
+        LogHex(nvxScrubberStatus); LogStr("\n");
+        if (nvxScrubberStatus != NV_OK)
+            return nvxScrubberStatus;
     }
 
     return NV_OK;
