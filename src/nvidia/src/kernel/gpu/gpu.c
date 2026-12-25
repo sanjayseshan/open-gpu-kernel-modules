@@ -2999,6 +2999,12 @@ gpuStateUnload_IMPL
     if (rmStatus != NV_OK)
         return rmStatus;
 
+#if defined(NVX_WIN98_DIAG_GPU_PREUNLOAD_ONLY)
+    // Diagnostic: keep engine state loaded after the global pre-unload stage.
+    pGpu->bStateUnloading = NV_FALSE;
+    return NV_OK;
+#endif
+
     engDescriptorList = gpuGetUnloadEngineDescriptors(pGpu);
     numEngDescriptors = gpuGetNumEngDescriptors(pGpu);
 
