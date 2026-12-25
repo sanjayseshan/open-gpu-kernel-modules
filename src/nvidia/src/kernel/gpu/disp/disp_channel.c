@@ -46,6 +46,9 @@
 #include "platform/sli/sli.h"
 #include "vgpu/rpc.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 static void
 dispchnParseAllocParams
 (
@@ -680,10 +683,25 @@ dispchnGetByHandle_IMPL
     *ppDispChannel = NULL;
 
     status = clientGetResourceRef(pClient, hDisplayChannel, &pResourceRef);
-    if (status != NV_OK)
+    if (status != NV_OK) {
+        LogStr("NVX [OPENRM-DISP]: channel lookup failed client=");
+        LogHex(pClient->hClient);LogStr(" channel=");
+        LogHex(hDisplayChannel);LogStr(" clientPtr=");
+        LogHex((unsigned long long)(NvUPtr)pClient);
+        LogStr(" mapCount=");
+        LogHex(mapCount(&pClient->resourceMap));
+        LogStr(" status=");LogHex(status);
+        LogStr("\n");
         return status;
+    }
 
     *ppDispChannel = dynamicCast(pResourceRef->pResource, DispChannel);
+
+    if (*ppDispChannel == NULL) {
+        LogStr("NVX [OPENRM-DISP]: channel has wrong class client=");
+        LogHex(pClient->hClient);LogStr(" channel=");
+        LogHex(hDisplayChannel);LogStr("\n");
+    }
 
     return (*ppDispChannel) ? NV_OK : NV_ERR_INVALID_OBJECT_HANDLE;
 }
@@ -736,6 +754,12 @@ dispchnBindCtx_IMPL
     rmStatus = instmemBindContextDma(pGpu, pInstMem, pContextDma, pDispChannel);
     if (rmStatus != NV_OK)
     {
+        LogStr("NVX [OPENRM-DISP]: instmem bind failed client=");
+        LogHex(RES_GET_CLIENT_HANDLE(pContextDma));LogStr(" context=");
+        LogHex(RES_GET_HANDLE(pContextDma));LogStr(" channel=");
+        LogHex(hChannel);LogStr(" class=");LogHex(pDispChannel->DispClass);
+        LogStr(" instance=");LogHex(pDispChannel->InstanceNumber);
+        LogStr(" status=");LogHex(rmStatus);LogStr("\n");
         SLI_LOOP_RETURN(rmStatus);
     }
 
