@@ -263,7 +263,9 @@ kfifoStatePreUnload_GM107
         }
 
         // Notify the handlers that the channel will soon be disabled.
+#if !defined(NVX_WIN98_DIAG_FIFO_SKIP_PRESCHEDULE_DISABLE)
         status = kfifoTriggerPreSchedulingDisableCallback(pGpu, pKernelFifo);
+#endif
 
         // Enable broadcast on SLI
         bBcState = gpumgrGetBcEnabledStatus(pGpu);
