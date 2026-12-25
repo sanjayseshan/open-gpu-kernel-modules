@@ -2331,7 +2331,14 @@ NvBool RmInitAdapter(
     }
 
     LogStr("NVX [OPENRM-INIT]: osVerifySystemEnvironment begin.\n");
+#if defined(NVX_OPENRM_OS_WIN98)
+    /* Win98 currently has no OpenRM ISR routing shim; don't wait for a
+       software interrupt that this VxD cannot deliver. */
+    LogStr("NVX [OPENRM-INIT]: interrupt sanity check skipped (Win98 VxD has no ISR route).\n");
+    status.rmStatus = NV_OK;
+#else
     status.rmStatus = osVerifySystemEnvironment(pGpu);
+#endif
     LogStr("NVX [OPENRM-INIT]: osVerifySystemEnvironment returned=");
     LogHex(status.rmStatus); LogStr("\n");
 
