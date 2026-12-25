@@ -198,6 +198,17 @@ NV_STATUS nvxUnix_osEventNotificationWithInfo(OBJGPU *, PEVENTNOTIFICATION,
 #define osUidTokensEqual nvxUnix_osUidTokensEqual
 #endif
 
+/* XP routes upstream Unix memory operations through the established VideoPort/MDL adapters. */
+extern NV_STATUS NV_API_CALL nvx_xp_os_get_num_memory_pages(MEMORY_DESCRIPTOR *, NvU32 *);
+extern NV_STATUS NV_API_CALL nvx_xp_os_get_memory_pages(MEMORY_DESCRIPTOR *, void *, NvU32 *);
+extern NV_STATUS NV_API_CALL nvx_xp_os_map_system_memory(MEMORY_DESCRIPTOR *, NvU64, NvU64, NvBool, NvU32, NvP64 *, NvP64 *);
+extern void NV_API_CALL nvx_xp_os_unmap_system_memory(MEMORY_DESCRIPTOR *, NvBool, NvU32, NvP64, NvP64);
+extern NV_STATUS NV_API_CALL nvx_xp_os_dma_map_pages(OS_GPU_INFO *, MEMORY_DESCRIPTOR *);
+extern NV_STATUS NV_API_CALL nvx_xp_os_dma_unmap_pages(OS_GPU_INFO *, MEMORY_DESCRIPTOR *);
+extern void NV_API_CALL nvx_xp_os_dma_set_address_size(OS_GPU_INFO *, NvU32);
+extern NV_STATUS NV_API_CALL nvx_xp_os_alloc_pages_internal(MEMORY_DESCRIPTOR *);
+extern void NV_API_CALL nvx_xp_os_free_pages_internal(MEMORY_DESCRIPTOR *);
+
 #include <acpidsmguids.h>
 #include <pex.h>
 #include "jt.h"
@@ -601,6 +612,9 @@ NV_STATUS osGetNumMemoryPages
     NvU32 *pNumPages
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return nvx_xp_os_get_num_memory_pages(pMemDesc, pNumPages);
+#else
     void *pAllocPrivate = NULL;
 
     pAllocPrivate = memdescGetMemData(pMemDesc);
@@ -611,6 +625,8 @@ NV_STATUS osGetNumMemoryPages
     }
 
     return nv_get_num_phys_pages(pAllocPrivate, pNumPages);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS osGetMemoryPages
@@ -620,6 +636,9 @@ NV_STATUS osGetMemoryPages
     NvU32 *pNumPages
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return nvx_xp_os_get_memory_pages(pMemDesc, pPages, pNumPages);
+#else
     void *pAllocPrivate = NULL;
 
     pAllocPrivate = memdescGetMemData(pMemDesc);
@@ -630,6 +649,8 @@ NV_STATUS osGetMemoryPages
     }
 
     return nv_get_phys_pages(pAllocPrivate, pPages, pNumPages);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 static NV_STATUS
@@ -687,6 +708,9 @@ NV_STATUS osMapSystemMemory
     NvP64 *ppPrivate
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return nvx_xp_os_map_system_memory(pMemDesc, Offset, Length, Kernel, Protect, ppAddress, ppPrivate);
+#else
     OBJGPU *pGpu = pMemDesc->pGpu;
 
     NvU64     rootOffset = 0;
@@ -780,6 +804,8 @@ NV_STATUS osMapSystemMemory
     }
 
     return rmStatus;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 void osUnmapSystemMemory
@@ -790,6 +816,10 @@ void osUnmapSystemMemory
     NvP64  pPrivate
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    nvx_xp_os_unmap_system_memory(pMemDesc, Kernel, ProcessId, pAddress, pPrivate);
+    return;
+#else
     void *pAllocPrivate;
     OBJGPU *pGpu = pMemDesc->pGpu;
     nv_state_t *nv = NV_GET_NV_STATE(pGpu);
@@ -820,6 +850,8 @@ void osUnmapSystemMemory
         nv_unregister_phys_pages(nv, pAllocPrivate);
         memdescSetMemData(pMemDesc, NULL, NULL);
     }
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 void osIoWriteByte(
@@ -1130,7 +1162,13 @@ void osDmaSetAddressSize(
     NvU32        bits
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    nvx_xp_os_dma_set_address_size(pOsGpuInfo, bits);
+        return;
+#else
     nv_set_dma_address_size(pOsGpuInfo, bits);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 static NV_STATUS osGetPagesInfo(
@@ -1162,6 +1200,9 @@ NV_STATUS osAllocPagesInternal(
     MEMORY_DESCRIPTOR *pMemDesc
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    return nvx_xp_os_alloc_pages_internal(pMemDesc);
+#else
     OBJSYS           *pSys      = SYS_GET_INSTANCE();
     OBJGPU           *pGpu      = pMemDesc->pGpu;
     nv_state_t       *nv        = NV_GET_NV_STATE(pGpu);
@@ -1327,12 +1368,18 @@ NV_STATUS osAllocPagesInternal(
         NV_ASSERT_OK_OR_GOTO(status, vgpuUpdateGuestSysmemPfnBitMap(pGpu, pMemDesc, NV_TRUE), done);
 done:
     return status;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 void osFreePagesInternal(
     MEMORY_DESCRIPTOR *pMemDesc
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    nvx_xp_os_free_pages_internal(pMemDesc);
+        return;
+#else
     OBJGPU *pGpu = pMemDesc->pGpu;
     NV_STATUS rmStatus;
     NvU64 osPageCount;
@@ -1363,6 +1410,8 @@ void osFreePagesInternal(
         memdescGetCpuCacheAttrib(pMemDesc),
         memdescGetMemData(pMemDesc));
     NV_ASSERT(rmStatus == NV_OK);
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NV_STATUS osLockMem(
