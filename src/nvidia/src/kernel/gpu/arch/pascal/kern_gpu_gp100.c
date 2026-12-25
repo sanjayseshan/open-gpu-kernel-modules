@@ -51,14 +51,12 @@
 static const GPUCHILDPRESENT gpuChildrenPresent_GP100[] =
 {
     GPU_CHILD_PRESENT(OBJTMR, 1),
-    GPU_CHILD_PRESENT(KernelMIGManager, 1),
     GPU_CHILD_PRESENT(KernelGraphicsManager, 1),
     GPU_CHILD_PRESENT(KernelVbios, 1),
     GPU_CHILD_PRESENT(KernelRc, 1),
     GPU_CHILD_PRESENT(Intr, 1),
     GPU_CHILD_PRESENT(NvDebugDump, 1),
     GPU_CHILD_PRESENT(OBJSWENG, 1),
-    GPU_CHILD_PRESENT(OBJUVM, 1),
     GPU_CHILD_PRESENT(KernelBif, 1),
     GPU_CHILD_PRESENT(KernelBus, 1),
     GPU_CHILD_PRESENT(KernelCE, 6),
@@ -72,7 +70,6 @@ static const GPUCHILDPRESENT gpuChildrenPresent_GP100[] =
     GPU_CHILD_PRESENT(KernelHwpm, 1),
     GPU_CHILD_PRESENT(KernelMc, 1),
     GPU_CHILD_PRESENT(SwIntr, 1),
-    GPU_CHILD_PRESENT(KernelNvlink, 1),
     GPU_CHILD_PRESENT(KernelPerf, 1),
     GPU_CHILD_PRESENT(KernelPmu, 1),
     GPU_CHILD_PRESENT(OBJGRIDDISPLAYLESS, 1),
@@ -89,14 +86,12 @@ gpuGetChildrenPresent_GP100(OBJGPU *pGpu, NvU32 *pNumEntries)
 static const GPUCHILDPRESENT gpuChildrenPresent_GP102[] =
 {
     GPU_CHILD_PRESENT(OBJTMR, 1),
-    GPU_CHILD_PRESENT(KernelMIGManager, 1),
     GPU_CHILD_PRESENT(KernelGraphicsManager, 1),
     GPU_CHILD_PRESENT(KernelVbios, 1),
     GPU_CHILD_PRESENT(KernelRc, 1),
     GPU_CHILD_PRESENT(Intr, 1),
     GPU_CHILD_PRESENT(NvDebugDump, 1),
     GPU_CHILD_PRESENT(OBJSWENG, 1),
-    GPU_CHILD_PRESENT(OBJUVM, 1),
     GPU_CHILD_PRESENT(KernelBif, 1),
     GPU_CHILD_PRESENT(KernelBus, 1),
     GPU_CHILD_PRESENT(KernelCE, 6),
@@ -126,14 +121,12 @@ gpuGetChildrenPresent_GP102(OBJGPU *pGpu, NvU32 *pNumEntries)
 static const GPUCHILDPRESENT gpuChildrenPresent_GP106[] =
 {
     GPU_CHILD_PRESENT(OBJTMR, 1),
-    GPU_CHILD_PRESENT(KernelMIGManager, 1),
     GPU_CHILD_PRESENT(KernelGraphicsManager, 1),
     GPU_CHILD_PRESENT(KernelVbios, 1),
     GPU_CHILD_PRESENT(KernelRc, 1),
     GPU_CHILD_PRESENT(Intr, 1),
     GPU_CHILD_PRESENT(NvDebugDump, 1),
     GPU_CHILD_PRESENT(OBJSWENG, 1),
-    GPU_CHILD_PRESENT(OBJUVM, 1),
     GPU_CHILD_PRESENT(KernelBif, 1),
     GPU_CHILD_PRESENT(KernelBus, 1),
     GPU_CHILD_PRESENT(KernelCE, 6),
@@ -163,14 +156,12 @@ gpuGetChildrenPresent_GP106(OBJGPU *pGpu, NvU32 *pNumEntries)
 static const GPUCHILDPRESENT gpuChildrenPresent_GP108[] =
 {
     GPU_CHILD_PRESENT(OBJTMR, 1),
-    GPU_CHILD_PRESENT(KernelMIGManager, 1),
     GPU_CHILD_PRESENT(KernelGraphicsManager, 1),
     GPU_CHILD_PRESENT(KernelVbios, 1),
     GPU_CHILD_PRESENT(KernelRc, 1),
     GPU_CHILD_PRESENT(Intr, 1),
     GPU_CHILD_PRESENT(NvDebugDump, 1),
     GPU_CHILD_PRESENT(OBJSWENG, 1),
-    GPU_CHILD_PRESENT(OBJUVM, 1),
     GPU_CHILD_PRESENT(KernelBif, 1),
     GPU_CHILD_PRESENT(KernelBus, 1),
     GPU_CHILD_PRESENT(KernelCE, 6),
