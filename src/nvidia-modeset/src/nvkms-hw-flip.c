@@ -660,6 +660,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
                                    TRUE /* isUsedByLayerChannel */,
                                    pHwState->pSurfaceEvo);
         if (!ret) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 663");
             return FALSE;
         }
 
@@ -669,6 +670,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
          */
         if ((NVBIT(NvKmsRRParamsToCapBit(&pParams->layer[layer].surface.rrParams)) &
              pDevEvo->caps.validLayerRRTransforms) == 0) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 672");
             return FALSE;
         }
         pHwState->rrParams = pParams->layer[layer].surface.rrParams;
@@ -678,6 +680,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
     /* Verify the timestamp is in the valid range for this channel. */
     if (!FlipTimeStampValidForChannel(pChannel,
                                       pParams->layer[layer].timeStamp)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 681");
         return FALSE;
     }
     pHwState->timeStamp = pParams->layer[layer].timeStamp;
@@ -685,6 +688,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
     if (pParams->layer[layer].syncObjects.specified) {
         if (!pDevEvo->supportsSyncpts &&
                 pParams->layer[layer].syncObjects.val.useSyncpt) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 688");
             return FALSE;
         }
 
@@ -697,6 +701,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
                                             &pParams->layer[layer].syncObjects.val,
                                             &pHwState->syncObject);
             if (!ret) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 700");
                 return FALSE;
             }
             pFlipState->dirty.layerSyncObjects[layer] = TRUE;
@@ -706,12 +711,14 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
                                              &pParams->layer[layer].syncObjects.val,
                                              &pHwState->syncObject);
             if (!ret) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 709");
                 return FALSE;
             }
         } else {
             if (pParams->layer[layer].syncObjects.val.u.semaphores.acquire.surface.surfaceHandle != 0 ||
                 pParams->layer[layer].syncObjects.val.u.semaphores.release.surface.surfaceHandle != 0) {
                 if (pParams->layer[layer].skipPendingFlips) {
+                    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 715");
                     return FALSE;
                 }
             }
@@ -723,6 +730,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
                                               &pParams->layer[layer].syncObjects.val,
                                               &pHwState->syncObject);
             if (!ret) {
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 726");
                 return FALSE;
             }
         }
@@ -766,11 +774,13 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
 
         if ((pHwState->sizeIn.width != pSurfaceEvo->widthInPixels) ||
             (pHwState->sizeIn.height != pSurfaceEvo->heightInPixels)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 769");
             return FALSE;
         }
 
         if ((pHwState->sizeOut.width != pSurfaceEvo->widthInPixels) ||
             (pHwState->sizeOut.height != pSurfaceEvo->heightInPixels)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 774");
             return FALSE;
         }
     }
@@ -796,6 +806,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
     } else if (pParams->layer[layer].outputPosition.specified &&
                ((pParams->layer[layer].outputPosition.val.x != 0) ||
                 (pParams->layer[layer].outputPosition.val.y != 0))) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 799");
         return FALSE;
     }
 
@@ -807,6 +818,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
     if (!UpdateFlipEvoHwStateHDRStaticMetadata(
             pDevEvo, pParams, pFlipState,
             pHwState, head, layer)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 810");
         return FALSE;
     }
 
@@ -825,12 +837,14 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
             &pHwState->composition,
             &pDevEvo->caps.layerCaps[layer].composition,
             pHwState->pSurfaceEvo[NVKMS_LEFT])) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 828");
         return FALSE;
     }
 
     if (!pDevEvo->hal->ComputeWindowScalingTaps(pDevEvo,
                                                 pChannel,
                                                 pHwState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 834");
         return FALSE;
     }
 
@@ -842,6 +856,7 @@ static NvBool UpdateLayerFlipEvoHwStateCommon(
                     layer,
                     &pFlipState->layer[layer].completionNotifier);
         if (!ret) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateLayerFlipEvoHwStateCommon rejected request at helper line 845");
             return FALSE;
         }
     }
@@ -883,11 +898,13 @@ static NvBool UpdateMainLayerFlipEvoHwState(
     if (!UpdateLayerFlipEvoHwStateCommon(pOpenDev, pDevEvo, sd, head,
                                          NVKMS_MAIN_LAYER,
                                          pParams, pFlipState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 901");
         return FALSE;
     }
 
     if (pParams->layer[NVKMS_MAIN_LAYER].csc.specified) {
         if (pParams->layer[NVKMS_MAIN_LAYER].csc.useMain) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 906");
             return FALSE;
         } else {
             pHwState->cscMatrix = pParams->layer[NVKMS_MAIN_LAYER].csc.matrix;
@@ -897,6 +914,7 @@ static NvBool UpdateMainLayerFlipEvoHwState(
     if (pParams->layer[NVKMS_MAIN_LAYER].surface.specified) {
         if (pParams->layer[NVKMS_MAIN_LAYER].perEyeStereoFlip &&
             !pChannel->caps.perEyeStereoFlips) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 915");
             return FALSE;
         }
 
@@ -905,6 +923,7 @@ static NvBool UpdateMainLayerFlipEvoHwState(
     }
 
     if (pParams->layer[NVKMS_MAIN_LAYER].tearing && !pChannel->caps.tearingFlips) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 923");
         return FALSE;
     }
 
@@ -914,6 +933,7 @@ static NvBool UpdateMainLayerFlipEvoHwState(
     if (pParams->layer[NVKMS_MAIN_LAYER].minPresentInterval > NV_MAX_SWAP_INTERVAL ||
         (pParams->layer[NVKMS_MAIN_LAYER].tearing &&
          pParams->layer[NVKMS_MAIN_LAYER].minPresentInterval != 0)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 932");
         return FALSE;
     }
 
@@ -922,6 +942,7 @@ static NvBool UpdateMainLayerFlipEvoHwState(
     if (!ApplyBaseFlipOverrides(pDevEvo,
                                 sd, head, &pFlipState->layer[NVKMS_MAIN_LAYER],
                                 allowVrr)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateMainLayerFlipEvoHwState rejected request at helper line 940");
         return FALSE;
     }
 
@@ -942,6 +963,7 @@ static NvBool UpdateCursorLayerFlipEvoHwState(
     if (pParams->cursor.imageSpecified) {
         if (!nvAssignCursorSurface(pOpenDev, pDevEvo, &pParams->cursor.image,
                                    &pFlipState->cursor.pSurfaceEvo)) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateCursorLayerFlipEvoHwState rejected request at helper line 966");
             return FALSE;
         }
 
@@ -983,11 +1005,13 @@ static NvBool UpdateOverlayLayerFlipEvoHwState(
 
     if (pParams->layer[layer].skipPendingFlips ||
         pParams->layer[layer].perEyeStereoFlip) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateCursorLayerFlipEvoHwState rejected request at helper line 1007");
         return FALSE;
     }
 
     if (!UpdateLayerFlipEvoHwStateCommon(pOpenDev, pDevEvo, sd, head, layer,
                                          pParams, pFlipState)) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS FLIP: ", "TRACE UpdateCursorLayerFlipEvoHwState rejected request at helper line 1012");
         return FALSE;
     }
 
