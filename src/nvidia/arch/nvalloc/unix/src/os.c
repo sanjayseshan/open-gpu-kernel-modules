@@ -199,13 +199,16 @@ NV_STATUS nvxUnix_osEventNotificationWithInfo(OBJGPU *, PEVENTNOTIFICATION,
 #define osAllocatedRmClient nvxUnix_osAllocatedRmClient
 #define osFindNsPid nvxUnix_osFindNsPid
 #define osUidTokensEqual nvxUnix_osUidTokensEqual
+/* 620 calls these before their (renamed) definitions in this file. */
+NvU64 nvxUnix_osGetPageSize(void);
+NvU8 nvxUnix_osGetPageShift(void);
 #endif
 
 /* XP routes upstream Unix memory operations through the established VideoPort/MDL adapters. */
 extern NV_STATUS NV_API_CALL nvx_xp_os_get_num_memory_pages(MEMORY_DESCRIPTOR *, NvU32 *);
 extern NV_STATUS NV_API_CALL nvx_xp_os_get_memory_pages(MEMORY_DESCRIPTOR *, void *, NvU32 *);
 extern NV_STATUS NV_API_CALL nvx_xp_os_map_system_memory(MEMORY_DESCRIPTOR *, NvU64, NvU64, NvBool, NvU32, NvP64 *, NvP64 *);
-extern void NV_API_CALL nvx_xp_os_unmap_system_memory(MEMORY_DESCRIPTOR *, NvBool, NvU32, NvP64, NvP64);
+extern void NV_API_CALL nvx_xp_os_unmap_system_memory(MEMORY_DESCRIPTOR *, NvBool, NvP64, NvP64);
 extern NV_STATUS NV_API_CALL nvx_xp_os_dma_map_pages(OS_GPU_INFO *, MEMORY_DESCRIPTOR *);
 extern NV_STATUS NV_API_CALL nvx_xp_os_dma_unmap_pages(OS_GPU_INFO *, MEMORY_DESCRIPTOR *);
 extern void NV_API_CALL nvx_xp_os_dma_set_address_size(OS_GPU_INFO *, NvU32);
@@ -820,7 +823,7 @@ void osUnmapSystemMemory
 )
 {
 #if defined(NVX_OPENRM_OS_XP)
-    nvx_xp_os_unmap_system_memory(pMemDesc, Kernel, ProcessId, pAddress, pPrivate);
+    nvx_xp_os_unmap_system_memory(pMemDesc, Kernel, pAddress, pPrivate);
     return;
 #else
     void *pAllocPrivate;
