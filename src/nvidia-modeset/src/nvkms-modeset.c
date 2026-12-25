@@ -4370,26 +4370,36 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
     nvAssert(pOpenDev != NULL);
 
     InitializeReply(pDevEvo, pRequest, pReply);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 0: request initialized");
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 1: request validation begin");
     if (!ValidateRequest(pDevEvo, pOpenDev, pRequest, pReply)) {
         nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
                   "TRACE early exit: request validation failed");
         goto done;
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 1: request validation complete");
+
     /* Disallow GC6 in anticipation of touching GPU/displays. */
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 2: disable GC6 begin");
     if (!nvRmSetGc6Allowed(pDevEvo, FALSE)) {
         nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
                   "TRACE early exit: disabling GC6 failed");
         goto done;
     }
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 2: disable GC6 complete");
+
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 3: assign and validate begin");
     if (!AssignAndValidateProposedModeSet(pDevEvo, pOpenDev, pRequest, pReply,
                                           pProposed, pWorkArea)) {
         nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
                   "TRACE early exit: hardware assignment validation failed");
         goto done;
     }
+
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 3: assign and validate complete");
 
     /* The requested configuration is valid. */
 
@@ -4401,12 +4411,15 @@ NvBool nvSetDispModeEvo(NVDevEvoPtr pDevEvo,
 
     /* All satellite channels must be idle. */
 
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4: idle satellite channels begin");
     if (!IdleAllSatelliteChannels(pDevEvo)) {
         ret = FALSE;
         nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ",
                   "TRACE early exit: satellite channel idle failed");
         goto done;
     }
+
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS MODESET: ", "TRACE phase 4: idle satellite channels complete");
 
     /* From this point, we should not fail. */
 
