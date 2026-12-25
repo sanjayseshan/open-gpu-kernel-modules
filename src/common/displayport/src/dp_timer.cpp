@@ -29,6 +29,9 @@
 #include "dp_internal.h"
 #include "dp_timer.h"
 using namespace DisplayPort;
+#include <stdint.h>
+extern "C" void LogStr(const char *text);
+extern "C" void LogHex(unsigned long long value);
 
 void Timer::expired()
 {
@@ -56,6 +59,19 @@ unsigned Timer::fire(bool fromSleep) // returns min time to next item to be fire
             const void * context = i->context;
             TimerCallback * target = i->target;
             delete i;
+#if defined(NVX_OPENRM_OS_WIN98)
+            static volatile unsigned traceCount;
+            unsigned traceSlot = __sync_fetch_and_add(&traceCount, 1);
+            if (target && traceSlot < 32) {
+                LogStr("NVX [DPLIB-EXPIRED]: target=");
+                LogHex((unsigned long long)(uintptr_t)target);
+                LogStr(" vtable=");
+                LogHex((unsigned long long)*(const NvU32 *)(const void *)target);
+                LogStr(" context=");
+                LogHex((unsigned long long)(uintptr_t)context);
+                LogStr("\n");
+            }
+#endif
             if (target)
                 target->expired(context);           // Take care, the client may have made
                                                     // a recursive call to fire in here.
