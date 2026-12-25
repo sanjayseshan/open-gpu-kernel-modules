@@ -267,6 +267,7 @@ kfifoStatePreUnload_GM107
         status = kfifoTriggerPreSchedulingDisableCallback(pGpu, pKernelFifo);
 #endif
 
+#if !defined(NVX_WIN98_DIAG_FIFO_SKIP_SLI_BOOKKEEPING)
         // Enable broadcast on SLI
         bBcState = gpumgrGetBcEnabledStatus(pGpu);
         gpumgrSetBcEnabledStatus(pGpu, NV_TRUE);
@@ -279,6 +280,7 @@ kfifoStatePreUnload_GM107
 
         // Restore prior broadcast state
         gpumgrSetBcEnabledStatus(pGpu, bBcState);
+#endif
     }
 
     if (!(flags & GPU_STATE_FLAGS_PRESERVING))
