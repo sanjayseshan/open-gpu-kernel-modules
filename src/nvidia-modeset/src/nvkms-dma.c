@@ -29,6 +29,9 @@
 #include "class/clc57d.h" // NVC57D_{PUT,GET}
 #include "nvos.h"
 
+extern void nvx_nvkms_diag_evo_fault(const NvU32 *words, NvU32 count,
+                                     NvU32 put, NvU32 get, NvU32 value);
+
 #define NV_DMA_PUSHER_CHASE_PAD 5
 #define NV_EVO_NOTIFIER_SHORT_TIMEOUT_USEC 3000000 // 3 seconds
 
@@ -225,6 +228,14 @@ static NvBool EvoCheckNotifier(const NVDispEvoRec *pDispEvo,
             nvEvoLogDisp(pDispEvo, EVO_LOG_WARN,
                          "Lost display notification (%d:0x%08x); "
                          "continuing.", sd, val);
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO-FAULT: ",
+                      "TRACE before XP fault dump");
+            nvx_nvkms_diag_evo_fault(p->base,
+                                     p->offset_max / sizeof(NvU32),
+                                     p->put_offset,
+                                     EvoCoreReadGet(p, sd), val);
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVKMS EVO-FAULT: ",
+                      "TRACE after XP fault dump");
             EvoWriteNotifier(pNotifier, done_value << done_base_bit);
             return TRUE;
         }
