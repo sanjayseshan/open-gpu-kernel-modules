@@ -1067,6 +1067,13 @@ AssignProposedModeSetHwState(NVDevEvoRec *pDevEvo,
             }
 
             pDpyEvo = nvGetOneArbitraryDpyEvo(pRequestHead->dpyIdList, pDispEvo);
+            nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                         "NVX MODESET: request apiHead=%u dpy=0x%08x resolved=%u oldDpy=0x%08x\n",
+                         apiHead,
+                         nvDpyIdListToNvU32(pRequestHead->dpyIdList),
+                         pDpyEvo != NULL,
+                         nvDpyIdListToNvU32(pDispEvo->apiHeadState[apiHead].activeDpys));
+
             if (pDpyEvo == NULL) {
                 /*
                  * If newDpyIdList is empty or does not find a valid dpy in
@@ -2310,8 +2317,18 @@ ApplyProposedModeSetStateOneApiHeadShutDown(
      * should not shut it down.
      */
     if (!pProposedDisp->apiHead[apiHead].changed) {
+        nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                     "NVX MODESET: shutdown apiHead=%u unchanged\n", apiHead);
         return;
     }
+
+    nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                 "NVX MODESET: shutdown apiHead=%u oldDpy=0x%08x proposedDpy=0x%08x oldHeads=0x%08x proposedHeads=0x%08x\n",
+                 apiHead,
+                 nvDpyIdListToNvU32(pApiHeadState->activeDpys),
+                 nvDpyIdListToNvU32(pProposedDisp->apiHead[apiHead].dpyIdList),
+                 pApiHeadState->hwHeadsMask,
+                 pProposedDisp->apiHead[apiHead].hwHeadsMask);
 
     /*
      * Otherwise, go through the shutdown process for any head that
@@ -2516,6 +2533,11 @@ ApplyProposedModeSetHwStateOneHeadPreUpdate(
                          isPrimaryHead,
                          pProposedHead->pDpLibModesetState,
                          pModesetUpdateState);
+    nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                 "NVX MODESET: attach emitted head=%u dpy=0x%08x primary=%u dpState=%u\n",
+                 head,
+                 nvDpyIdToNvU32(pProposedHead->pConnectorEvo->displayId),
+                 isPrimaryHead, pProposedHead->pDpLibModesetState != NULL);
 
     nvSetViewPortsEvo(pDispEvo, head, updateState);
 
@@ -2574,6 +2596,13 @@ ApplyProposedModeSetStateOneApiHeadPreUpdate(
     NVDpyEvoPtr pDpyEvo =
         nvGetOneArbitraryDpyEvo(pProposedApiHead->dpyIdList, pDispEvo);
     NvU32 head;
+
+    nvEvoLogDisp(pDispEvo, EVO_LOG_ERROR,
+                 "NVX MODESET: preupdate apiHead=%u changed=%u dpy=0x%08x heads=0x%08x rmId=0x%08x connector=%u\n",
+                 apiHead, pProposedApiHead->changed,
+                 nvDpyIdListToNvU32(pProposedApiHead->dpyIdList),
+                 pProposedApiHead->hwHeadsMask, pProposedApiHead->activeRmId,
+                 pDpyEvo != NULL && pDpyEvo->pConnectorEvo != NULL);
 
     /*
      * If nothing changed about this head's configuration, then there
