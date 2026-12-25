@@ -2116,12 +2116,16 @@ gpumgrStateLoadGpu(OBJGPU *pGpu, NvU32 flags)
 {
     NV_STATUS status;
 
+    LogStr("NVX [OPENRM-STATELOAD]: gpumgrStateLoadGpu entered.\n");
     // LOCK: acquire GPUs lock
     status = rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE, RM_LOCK_MODULES_INIT);
+    LogStr("NVX [OPENRM-STATELOAD]: outer GPU lock status="); LogHex(status); LogStr("\n");
     if (status == NV_OK)
     {
         // Load phase
+        LogStr("NVX [OPENRM-STATELOAD]: gpuStateLoad begin.\n");
         status = gpuStateLoad(pGpu, flags);
+        LogStr("NVX [OPENRM-STATELOAD]: gpuStateLoad returned="); LogHex(status); LogStr("\n");
 
         // UNLOCK: release GPUs lock
         rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
