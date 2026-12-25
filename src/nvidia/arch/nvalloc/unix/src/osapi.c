@@ -5095,6 +5095,10 @@ NvBool rm_get_uefi_console_status(
     nv_state_t *nv
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)nv;
+    return NV_FALSE;
+#else
     NvU32 fbWidth, fbHeight, fbDepth, fbPitch;
     NvU64 fbSize;
     NvU64 fbBaseAddress = 0;
@@ -5109,6 +5113,8 @@ NvBool rm_get_uefi_console_status(
     bConsoleDevice = (fbSize != 0);
 
     return bConsoleDevice;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvU64 rm_get_uefi_console_size(
@@ -5116,6 +5122,12 @@ NvU64 rm_get_uefi_console_size(
     NvU64      *pFbBaseAddress
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)nv;
+    if (pFbBaseAddress != NULL)
+        *pFbBaseAddress = 0;
+    return 0;
+#else
     NvU32 fbWidth, fbHeight, fbDepth, fbPitch;
     NvU64 fbSize;
 
@@ -5128,6 +5140,8 @@ NvU64 rm_get_uefi_console_size(
     nv_get_screen_info(nv, pFbBaseAddress, &fbWidth, &fbHeight, &fbDepth, &fbPitch, &fbSize);
 
     return fbSize;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 NvBool NV_API_CALL rm_disable_iomap_wc(void)
