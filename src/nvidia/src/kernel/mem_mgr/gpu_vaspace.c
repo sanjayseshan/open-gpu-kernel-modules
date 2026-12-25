@@ -569,7 +569,13 @@ gvaspaceConstruct__IMPL
     // Create per-GPU state array.
     highestBitIdx = pVAS->gpuMask;
     HIGHESTBITIDX_32(highestBitIdx);
+#if defined(NVX_WIN98_DIAG_VASPACE)
+    LogStr("NVX [WIN98-VAS]: state array allocation bytes="); LogHex(sizeof(*pGVAS->pGpuStates) * (highestBitIdx + 1)); LogStr(" gpuMask="); LogHex(pVAS->gpuMask); LogStr("\n");
+#endif
     pGVAS->pGpuStates = portMemAllocNonPaged(sizeof(*pGVAS->pGpuStates) * (highestBitIdx + 1));
+#if defined(NVX_WIN98_DIAG_VASPACE)
+    LogStr("NVX [WIN98-VAS]: state array pointer="); LogHex((unsigned long long)pGVAS->pGpuStates); LogStr("\n");
+#endif
     NV_ASSERT_OR_RETURN(NULL != pGVAS->pGpuStates, NV_ERR_NO_MEMORY);
     portMemSet(pGVAS->pGpuStates, 0, sizeof(*pGVAS->pGpuStates) * (highestBitIdx + 1));
 
