@@ -38,6 +38,10 @@
 #include "gpu/bus/kern_bus.h"
 
 #include "class/cl0040.h" // NV01_MEMORY_LOCAL_USER
+#if defined(NVX_OPENRM_OS_WIN98)
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#endif
 
 /*!
  * _vidmemQueryAlignment
@@ -136,6 +140,10 @@ _vidmemPmaAllocate
     NvU32                        pmaConfig    = PMA_QUERY_NUMA_ENABLED;
 
     status = pmaQueryConfigs(pPma, &pmaConfig);
+#if defined(NVX_OPENRM_OS_WIN98)
+    LogStr("NVX [WIN98-PMA] pmaQueryConfigs status="); LogHex(status);
+    LogStr(" config="); LogHex(pmaConfig); LogStr("\n");
+#endif
     NV_ASSERT(status == NV_OK);
 
     //
@@ -183,6 +191,11 @@ _vidmemPmaAllocate
 
     // Get the page size returned by RM.
     pageSize = stdmemQueryPageSize(pMemoryManager, pAllocRequest->hClient, pAllocData);
+#if defined(NVX_OPENRM_OS_WIN98)
+    LogStr("NVX [WIN98-PMA] queried page size="); LogHex(pageSize);
+    LogStr(" attr="); LogHex(pAllocData->attr); LogStr(" flags=");
+    LogHex(pAllocData->flags); LogStr("\n");
+#endif
     NV_ASSERT_OR_RETURN(pageSize != 0, NV_ERR_INVALID_STATE);
 
     if (pageSize == RM_PAGE_SIZE)
@@ -196,6 +209,11 @@ _vidmemPmaAllocate
 
     // Get the alignment returned by RM without actually allocating.
     status = _vidmemQueryAlignment(pAllocRequest, &size, &sizeAlign);
+#if defined(NVX_OPENRM_OS_WIN98)
+    LogStr("NVX [WIN98-PMA] alignment status="); LogHex(status);
+    LogStr(" size="); LogHex(size); LogStr(" alignment=");
+    LogHex(sizeAlign); LogStr("\n");
+#endif
 
     //
     // Pass the turn blacklist off flag to PMA Allocation API
@@ -317,6 +335,11 @@ retry_alloc:
     // Get the allocation from PMA.
     status = pmaAllocatePages(pPma, pageCount, pageSize, &allocOptions,
                               pAllocRequest->pPmaAllocInfo->pageArray);
+#if defined(NVX_OPENRM_OS_WIN98)
+    LogStr("NVX [WIN98-PMA] pmaAllocatePages status="); LogHex(status);
+    LogStr(" pageCount="); LogHex(pageCount); LogStr(" pageSize=");
+    LogHex(pageSize); LogStr("\n");
+#endif
     if (NV_OK != status)
     {
         portMemFree(pAllocRequest->pPmaAllocInfo);
