@@ -67,6 +67,21 @@ osCreateMemFromOsDescriptor
     RS_PRIV_LEVEL       privilegeLevel
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    /* XP RM-owned allocations use osAllocPagesInternal and MDLs. The Linux
+     * page-array, dma-buf, SGT, and physical descriptor import contracts have
+     * no safe VideoPort equivalents in this driver entrypoint. Reject the
+     * optional import explicitly instead of returning a fake mapping. */
+    (void)pGpu;
+    (void)pDescriptor;
+    (void)hClient;
+    (void)flags;
+    (void)pLimit;
+    (void)ppMemDesc;
+    (void)descriptorType;
+    (void)privilegeLevel;
+    return NV_ERR_NOT_SUPPORTED;
+#else
     RmClient* pClient;
     NV_STATUS rmStatus;
     void *pPrivate;
@@ -172,6 +187,7 @@ osCreateMemFromOsDescriptor
     }
 
     return rmStatus;
+#endif
 }
 
 static NV_STATUS
