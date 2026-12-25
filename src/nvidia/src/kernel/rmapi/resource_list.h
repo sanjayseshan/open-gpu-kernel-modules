@@ -1475,6 +1475,7 @@ RS_ENTRY(
     /* Flags                  */ RS_FLAGS_ALLOC_NON_PRIVILEGED | RS_FLAGS_ACQUIRE_GPUS_LOCK,
     /* Required Access Rights */ RS_ACCESS_NONE
 )
+#if RMCFG_CLASS_NV_CONFIDENTIAL_COMPUTE
 RS_ENTRY(
     /* External Class         */ NV_CONFIDENTIAL_COMPUTE,
     /* Internal Class         */ ConfidentialComputeApi,
@@ -1485,6 +1486,7 @@ RS_ENTRY(
     /* Flags                  */ RS_FLAGS_ALLOC_NON_PRIVILEGED | RS_FLAGS_ACQUIRE_GPUS_LOCK,
     /* Required Access Rights */ RS_ACCESS_NONE
 )
+#endif
 RS_ENTRY(
     /* External Class         */ NV_COUNTER_COLLECTION_UNIT,
     /* Internal Class         */ KernelCcuApi,
