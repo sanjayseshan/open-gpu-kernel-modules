@@ -1652,7 +1652,9 @@ NvBool RmInitAdapter(
 
     RmSetConsolePreservationParams(pGpu);
 
+#if !defined(NVX_OPENRM_OS_XP)
     RmInitAcpiMethods(pOS, pSys, pGpu);
+#endif
 
     //
     // If GSP fw RM support is enabled then start the GSP microcode
@@ -1851,7 +1853,9 @@ NvBool RmInitAdapter(
 
     pOS->setProperty(pOS, PDB_PROP_OS_SYSTEM_EVENTS_SUPPORTED, NV_TRUE);
 
+#if !defined(NVX_OPENRM_OS_XP)
     RmInitS0ixPowerManagement(nv);
+#endif
     RmInitDeferredDynamicPowerManagement(nv);
 
     if (!NV_IS_SOC_DISPLAY_DEVICE(nv) && !NV_IS_SOC_IGPU_DEVICE(nv))
@@ -1864,6 +1868,7 @@ NvBool RmInitAdapter(
         }
     }
 
+#if !defined(NVX_OPENRM_OS_XP)
     if (nvp->b_mobile_config_enabled)
     {
         NvU32 ac_plugged = 0;
@@ -1883,6 +1888,7 @@ NvBool RmInitAdapter(
             }
         }
     }
+#endif
 
     {
         // OpenRM support for features beyond what is used on Data Center GPUs
@@ -2016,7 +2022,9 @@ void RmShutdownAdapter(
 
             RmClearPrivateState(nv);
 
+#if !defined(NVX_OPENRM_OS_XP)
             RmUnInitAcpiMethods(pSys);
+#endif
 
             // UNLOCK: release GPUs lock
             rmGpuLocksRelease(GPUS_LOCK_FLAGS_NONE, NULL);
