@@ -308,7 +308,9 @@ kfifoStatePreUnload_GM107
     if (!(flags & GPU_STATE_FLAGS_PRESERVING))
     {
         // Free preallocated userd
+#if !defined(NVX_WIN98_DIAG_FIFO_SKIP_PREALLOC_USERD_FREE)
         kfifoFreePreAllocUserD_HAL(pGpu, pKernelFifo);
+#endif
     }
 
     return status;
