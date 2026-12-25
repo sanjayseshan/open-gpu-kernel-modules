@@ -65,6 +65,9 @@
 #include "gpu/fifo/kernel_fifo.h"
 #include "kernel/gpu/intr/intr.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #include "diagnostics/gpu_acct.h"
 
 #include "nvop.h"
@@ -329,8 +332,11 @@ gpuPostConstruct_IMPL
     NV_STATUS rmStatus;
 
     gpumgrAddDeviceInstanceToGpus(NVBIT(pGpu->gpuInstance));
+    LogStr("NVX [OPENRM-GPU]: device instance registered.\n");
 
+    LogStr("NVX [OPENRM-GPU]: register aperture construction begin.\n");
     rmStatus = regAccessConstruct(&pGpu->registerAccess, pGpu);
+    LogStr("NVX [OPENRM-GPU]: register aperture status="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR,
@@ -339,6 +345,7 @@ gpuPostConstruct_IMPL
     }
 
     gpuInitChipInfo(pGpu);
+    LogStr("NVX [OPENRM-GPU]: chip info initialized.\n");
 
     //
     // gpuInitRegistryOverrides() must be called before the child engines
@@ -349,13 +356,18 @@ gpuPostConstruct_IMPL
     gpuInitRegistryOverrides_HAL(pGpu);
     gpuInitInstLocOverrides_HAL(pGpu);
 
-    NV_ASSERT_OK_OR_RETURN(gpuPrivSecInitRegistryOverrides(pGpu));
+    rmStatus = gpuPrivSecInitRegistryOverrides(pGpu);
+    LogStr("NVX [OPENRM-GPU]: private security registry status="); LogHex(rmStatus); LogStr("\n");
+    if (rmStatus != NV_OK)
+        return rmStatus;
 
     // check if RM is running in a virtualization mode
     // This function needs to be called before we use IS_VIRTUAL macro.
     // Because IS_VIRTUAL macro relies on this function to determine Virtual mode.
     // eg. gpuCreateChildObjects->...->xxxHalIfacesSetup_xxx relies on IS_VIRTUAL macro.
+    LogStr("NVX [OPENRM-GPU]: virtual mode detection begin.\n");
     rmStatus = gpuDetermineVirtualMode(pGpu);
+    LogStr("NVX [OPENRM-GPU]: virtual mode detection status="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
         return rmStatus;
 
@@ -396,11 +408,14 @@ gpuPostConstruct_IMPL
     //
     // Initialize engine order before engine init/load/etc
     //
+    LogStr("NVX [OPENRM-GPU]: engine order list begin.\n");
     rmStatus = _gpuCreateEngineOrderList(pGpu);
+    LogStr("NVX [OPENRM-GPU]: engine order list status="); LogHex(rmStatus); LogStr("\n");
     if ( rmStatus != NV_OK )
         return rmStatus;
 
     gpuBuildClassDB(pGpu);
+    LogStr("NVX [OPENRM-GPU]: class database built.\n");
 
     // The first time the emulation setting is checked is in timeoutInitializeGpuDefault.
     pGpu->computeModeRefCount = 0;
@@ -426,7 +441,9 @@ gpuPostConstruct_IMPL
     }
 
     // create core objects (i.e. bif)
+    LogStr("NVX [OPENRM-GPU]: early child object construction begin.\n");
     rmStatus = gpuCreateChildObjects(pGpu, /* bConstructEarly */ NV_TRUE);
+    LogStr("NVX [OPENRM-GPU]: early child object construction status="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
         return rmStatus;
 
@@ -445,10 +462,13 @@ gpuPostConstruct_IMPL
 #endif
 
     // Construct and update the engine database
+    LogStr("NVX [OPENRM-GPU]: engine table construction begin.\n");
     rmStatus = gpuConstructEngineTable(pGpu);
+    LogStr("NVX [OPENRM-GPU]: engine table construction status="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
         return rmStatus;
     rmStatus = gpuUpdateEngineTable(pGpu);
+    LogStr("NVX [OPENRM-GPU]: engine table update status="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
         return rmStatus;
 
