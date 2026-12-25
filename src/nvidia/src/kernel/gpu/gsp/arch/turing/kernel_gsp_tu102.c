@@ -834,9 +834,14 @@ kgspHealthCheck_TU102
 {
     KernelRc *pKernelRc = GPU_GET_KERNEL_RC(pGpu);
     NvBool    bHealthy  = NV_TRUE;
+    extern void LogStr(const char *);
+    extern void LogHex(unsigned long long);
 
     // CrashCat is the primary reporting interface for GSP issues
     KernelCrashCatEngine *pKernelCrashCatEng = staticCast(pKernelGsp, KernelCrashCatEngine);
+    LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat configured=");
+    LogHex(kcrashcatEngineConfigured(pKernelCrashCatEng));
+    LogStr("\n");
     if (kcrashcatEngineConfigured(pKernelCrashCatEng))
     {
         CrashCatEngine *pCrashCatEng = staticCast(pKernelCrashCatEng, CrashCatEngine);
@@ -845,6 +850,7 @@ kgspHealthCheck_TU102
         while ((pReport = crashcatEngineGetNextCrashReport(pCrashCatEng)) != NULL)
         {
             NvU64 errorId = 0;
+            LogStr("NVX [OPENRM-GSP-HEALTH]: CrashCat report captured\n");
 
             // Watchdog timeouts do not have an XID associated with them
             // as they are not considered as errors
@@ -961,6 +967,9 @@ kgspHealthCheck_TU102
             gpuNotifySubDeviceEvent(pGpu, NV2080_NOTIFIERS_UCODE_RESET, NULL, 0, 0, 0);
         }
     }
+    LogStr("NVX [OPENRM-GSP-HEALTH]: healthy=");
+    LogHex(bHealthy);
+    LogStr("\n");
     return bHealthy;
 }
 
