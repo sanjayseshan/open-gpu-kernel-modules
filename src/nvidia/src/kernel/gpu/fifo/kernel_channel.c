@@ -696,6 +696,11 @@ kchannelConstruct_IMPL
     pKernelChannel->bCCSecureChannel = FLD_TEST_DRF(OS04, _FLAGS, _CC_SECURE, _TRUE, flags);
     if (pKernelChannel->bCCSecureChannel)
     {
+#if defined(NVX_OPENRM_OS_XP)
+        // The XP port does not provide Hopper Confidential Compute or its
+        // secure-channel key-management services.
+        return NV_ERR_NOT_SUPPORTED;
+#else
         ConfidentialCompute* pConfCompute = GPU_GET_CONF_COMPUTE(pGpu);
 
         // return early if gpu is not ready to accept work
@@ -723,7 +728,7 @@ kchannelConstruct_IMPL
                     sizeof(pChannelGpfifoParams->hmacNonce),
                     pKernelChannel->clientKmb.hmacBundle.nonce,
                     sizeof(pKernelChannel->clientKmb.hmacBundle.nonce));
-
+#endif
     }
 
     // Set TLS state and BAR0 window if we are working with Gr
