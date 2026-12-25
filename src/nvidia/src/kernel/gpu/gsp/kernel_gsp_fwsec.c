@@ -967,7 +967,7 @@ s_vbiosFillFlcnUcodeFromDescV3
 
     NV_ASSERT_OK_OR_RETURN(
         memdescCreate(&pUcode->pUcodeMemDesc, pGpu, pUcode->size,
-                      256, NV_TRUE, ADDR_SYSMEM, NV_MEMORY_UNCACHED, MEMDESC_FLAGS_NONE));
+                      256, NV_TRUE, ADDR_SYSMEM, NV_MEMORY_UNCACHED, MEMDESC_FLAGS_PHYSICALLY_CONTIGUOUS));
 
     status = memdescAlloc(pUcode->pUcodeMemDesc);
     if (status != NV_OK)
