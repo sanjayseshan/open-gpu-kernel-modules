@@ -2648,6 +2648,7 @@ gpuStateLoad_IMPL
 
     pGpu->registerAccess.regReadCount = pGpu->registerAccess.regWriteCount = 0;
     RMTRACE_ENGINE_PROFILE_EVENT("gpuStateLoadStart", pGpu->gpuId, pGpu->registerAccess.regReadCount, pGpu->registerAccess.regWriteCount);
+    LogStr("NVX [OPENRM-STATELOAD]: gpuStateLoad_IMPL entered.\n");
 
     _gpuDetectNvswitchSupport(pGpu);
 
@@ -2676,6 +2677,7 @@ gpuStateLoad_IMPL
 
     // Initialize SRIOV specific members of OBJGPU
     status = gpuInitSriov_HAL(pGpu);
+    LogStr("NVX [OPENRM-STATELOAD]: gpuInitSriov_HAL returned="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "Error initializing SRIOV: 0x%08x\n", status);
@@ -2704,6 +2706,7 @@ gpuStateLoad_IMPL
     {
         // It is a no-op on baremetal and inside non SRIOV guest.
         rmStatus = gpuCreateDefaultClientShare_HAL(pGpu);
+        LogStr("NVX [OPENRM-STATELOAD]: default client share returned="); LogHex(rmStatus); LogStr("\n");
         if (rmStatus != NV_OK)
         {
             _gpuStateLoadUnknownFailureStore(
@@ -2715,6 +2718,7 @@ gpuStateLoad_IMPL
     NV_ASSERT(!gpumgrGetBcEnabledStatus(pGpu));
 
     rmStatus = gpuStatePreLoad(pGpu, flags);
+    LogStr("NVX [OPENRM-STATELOAD]: gpuStatePreLoad returned="); LogHex(rmStatus); LogStr("\n");
     if (rmStatus != NV_OK)
     {
         //
@@ -2770,6 +2774,9 @@ gpuStateLoad_IMPL
             rmStatus = engstateStateLoad(pGpu, pEngstate, flags);
             engstateLogStateTransitionPost(pEngstate, ENGSTATE_STATE_LOAD, &engTransitionData);
         }
+        LogStr("NVX [OPENRM-STATELOAD]: descriptor="); LogHex(curEngDescriptor);
+        LogStr(" index="); LogHex(curEngDescIdx); LogStr(" engine="); LogStr(engstateGetName(pEngstate));
+        LogStr(" status="); LogHex(rmStatus); LogStr("\n");
 
         // TODO: This is temporary and may be dead with TESLA
         if (rmStatus == NV_ERR_INVALID_ADDRESS)
@@ -2808,6 +2815,7 @@ gpuStateLoad_IMPL
 
         rmStatus = rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE,
                                      RM_LOCK_MODULES_STATE_LOAD);
+        if (rmStatus != NV_OK) { LogStr("NVX [OPENRM-STATELOAD]: loop lock reacquire failed="); LogHex(rmStatus); LogStr("\n"); }
         if (rmStatus != NV_OK)
             goto gpuStateLoad_exit;
 
@@ -2833,6 +2841,7 @@ gpuStateLoad_IMPL
     {
         // Perform post load operations
         rmStatus = gpuStatePostLoad(pGpu, flags);
+        LogStr("NVX [OPENRM-STATELOAD]: gpuStatePostLoad returned="); LogHex(rmStatus); LogStr("\n");
         if (rmStatus != NV_OK)
             goto gpuStateLoad_exit;
 
@@ -3681,6 +3690,9 @@ gpuStatePostLoad
             engstateLogStateTransitionPost(pEngstate, ENGSTATE_STATE_POST_LOAD, &engTransitionData);
             RMTRACE_ENGINE_PROFILE_EVENT("gpuStatePostLoadEngEnd", curEngDescriptor, pGpu->registerAccess.regReadCount, pGpu->registerAccess.regWriteCount);
         }
+        LogStr("NVX [OPENRM-POSTLOAD]: descriptor="); LogHex(curEngDescriptor);
+        LogStr(" index="); LogHex(curEngDescIdx); LogStr(" engine="); LogStr(engstateGetName(pEngstate));
+        LogStr(" status="); LogHex(rmStatus); LogStr("\n");
 
         //
         // RMCONFIG:  Bail on errors unless the feature/object/engine/class
@@ -3706,6 +3718,7 @@ gpuStatePostLoad
         rmStatus = rmGpuLocksAcquire(GPUS_LOCK_FLAGS_NONE,
                                      RM_LOCK_MODULES_STATE_LOAD);
 
+        if (rmStatus != NV_OK) { LogStr("NVX [OPENRM-POSTLOAD]: lock reacquire failed="); LogHex(rmStatus); LogStr("\n"); }
         if (rmStatus != NV_OK)
             goto gpuStatePostLoad_exit;
     }
