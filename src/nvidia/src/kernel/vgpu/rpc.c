@@ -29,6 +29,9 @@
 //******************************************************************************
 
 #include "os/os.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
 #include "core/system.h"
 #include "core/locks.h"
 #include "gpu/gpu.h"
@@ -11826,6 +11829,16 @@ NV_STATUS rpcRmApiAlloc_GSP
     }
 
 done:
+    if (status != NV_OK)
+    {
+        LogStr("NVX [OPENRM-RPC-ALLOC]: client="); LogHex(hClient);
+        LogStr(" parent="); LogHex(hParent);
+        LogStr(" object="); LogHex(hObject);
+        LogStr(" class="); LogHex(hClass);
+        LogStr(" params="); LogHex(paramsSize);
+        LogStr(" rpcStatus="); LogHex(rpc_params != NULL ? rpc_params->status : 0);
+        LogStr(" status="); LogHex(status); LogStr("\n");
+    }
     if (gpuMaskRelease != 0)
     {
         rmGpuGroupLockRelease(gpuMaskRelease, GPUS_LOCK_FLAGS_NONE);
