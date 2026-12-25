@@ -38,6 +38,9 @@
 #include "vgpu/rpc_headers.h"
 #include "gpu/device/device.h"
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #include "class/clc8b5.h" // HOPPER_DMA_COPY_A
 
 #include "class/cl0040.h"
@@ -285,6 +288,7 @@ ceutilsConstruct_IMPL
         status = pRmApi->AllocWithHandle(pRmApi, NV01_NULL_OBJECT, NV01_NULL_OBJECT,
                                          NV01_NULL_OBJECT, NV01_ROOT, &pCeUtils->hClient,
                                          sizeof(pCeUtils->hClient));
+        LogStr("NVX [OPENRM-CEUTILS]: root client alloc="); LogHex(status); LogStr("\n");
         NV_ASSERT_OR_GOTO(status == NV_OK, cleanup);
     }
 
@@ -324,6 +328,8 @@ ceutilsConstruct_IMPL
 
     // Detect if we can enable fast scrub on this channel
     status = memmgrMemUtilsGetCopyEngineClass_HAL(pGpu, pMemoryManager, &pCeUtils->hTdCopyClass);
+    LogStr("NVX [OPENRM-CEUTILS]: copy engine class="); LogHex(status);
+    LogStr(" classId="); LogHex(pCeUtils->hTdCopyClass); LogStr("\n");
     NV_ASSERT_OR_GOTO(status == NV_OK, free_channel);
 
 
@@ -350,6 +356,7 @@ ceutilsConstruct_IMPL
 
     // Set up various channel resources
     status = channelSetupIDs(pChannel, pGpu, pChannel->bUseVasForCeCopy, bMIGInUse);
+    LogStr("NVX [OPENRM-CEUTILS]: channelSetupIDs="); LogHex(status); LogStr("\n");
     NV_ASSERT_OR_GOTO(status == NV_OK, free_client);
 
     channelSetupChannelBufferSizes(pChannel);
@@ -369,6 +376,7 @@ ceutilsConstruct_IMPL
     NvBool bFixedChId = FLD_TEST_DRF(0050_CEUTILS, _FLAGS, _FIXED_CH_ID, _TRUE, allocFlags);
     status = memmgrMemUtilsChannelInitialize_HAL(pGpu, pMemoryManager, pChannel,
                                                  bFixedChId, pAllocParams->fixedChId);
+    LogStr("NVX [OPENRM-CEUTILS]: channelInitialize="); LogHex(status); LogStr("\n");
     NV_ASSERT_OR_GOTO(status == NV_OK, free_channel);
 
     NV_PRINTF(LEVEL_INFO, "Channel alloc successful for ceUtils\n");
@@ -392,6 +400,7 @@ ceutilsConstruct_IMPL
 
     // Allocate CE states
     status = memmgrMemUtilsCopyEngineInitialize_HAL(pGpu, pMemoryManager, pChannel);
+    LogStr("NVX [OPENRM-CEUTILS]: copyEngineInitialize="); LogHex(status); LogStr("\n");
     NV_ASSERT_OR_GOTO(status == NV_OK, free_channel);
 
     return NV_OK;
