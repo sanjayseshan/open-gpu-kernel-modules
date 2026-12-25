@@ -140,6 +140,10 @@ static void EvoCoreKickoff(NVDmaBufferEvoPtr push_buffer, NvU32 putOffset)
     __asm__ __volatile__ ("dsb sy\n\t" : : : "memory");
 #elif NVCPU_IS_FAMILY_RISCV
     __asm__ __volatile__ ("fence iorw,iorw\n\t" : : : "memory");
+#elif NVCPU_IS_X86
+    /* NVX: 32-bit x86 (XP x86/NT4/Win98) may lack SSE, so use a locked
+     * read-modify-write as the store barrier instead of sfence. */
+    __asm__ __volatile__ ("lock; addl $0,(%%esp)\n\t" : : : "memory");
 #else
     #error "unknown arch"
 #endif
