@@ -375,14 +375,30 @@ kgspBootstrap_TU102
     if (bootMode == KGSP_BOOT_MODE_NORMAL)
     {
         // Execute FWSEC to setup FRTS if we have a FRTS region.
+        LogStr("NVX [OPENRM-GSP-BOOT]: frtsSize="); LogHex(kgspGetFrtsSize_HAL(pGpu, pKernelGsp));
+        LogStr(" wprMeta=");
+        LogHex(pKernelGsp->pWprMetaV1Descriptor != NULL ?
+               memdescGetPhysAddr(pKernelGsp->pWprMetaV1Descriptor, AT_GPU, 0) : 0);
+        LogStr(" libosArgs=");
+        LogHex(pKernelGsp->pLibosInitArgumentsDescriptor != NULL ?
+               memdescGetPhysAddr(pKernelGsp->pLibosInitArgumentsDescriptor, AT_GPU, 0) : 0);
+        LogStr("\n");
         if (kgspGetFrtsSize_HAL(pGpu, pKernelGsp) > 0)
         {
-            NV_ASSERT_OK_OR_RETURN(kflcnReset_HAL(pGpu, pKernelFalcon));
+            status = kflcnReset_HAL(pGpu, pKernelFalcon);
+            LogStr("NVX [OPENRM-GSP-BOOT]: falcon reset status="); LogHex(status); LogStr("\n");
+            NV_ASSERT_OK_OR_RETURN(status);
 
-            NV_ASSERT_OK_OR_RETURN(kvbiosExecuteFwsecFrtsCmd_HAL(pGpu, pKernelVbios, pKernelGsp->pWprMetaV1->frtsOffset));
+            LogStr("NVX [OPENRM-GSP-BOOT]: FWSEC-FRTS begin frtsOffset=");
+            LogHex(pKernelGsp->pWprMetaV1->frtsOffset); LogStr("\n");
+            status = kvbiosExecuteFwsecFrtsCmd_HAL(pGpu, pKernelVbios, pKernelGsp->pWprMetaV1->frtsOffset);
+            LogStr("NVX [OPENRM-GSP-BOOT]: FWSEC-FRTS status="); LogHex(status); LogStr("\n");
+            NV_ASSERT_OK_OR_RETURN(status);
         }
 
-        NV_ASSERT_OK_OR_RETURN(kflcnResetIntoRiscv_HAL(pGpu, pKernelFalcon));
+        status = kflcnResetIntoRiscv_HAL(pGpu, pKernelFalcon);
+        LogStr("NVX [OPENRM-GSP-BOOT]: reset into RISC-V status="); LogHex(status); LogStr("\n");
+        NV_ASSERT_OK_OR_RETURN(status);
 
         // Load init args into mailbox regs
         kgspProgramLibosBootArgsAddr_HAL(pGpu, pKernelGsp);
