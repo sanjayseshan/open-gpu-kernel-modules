@@ -3744,6 +3744,12 @@ static void rm_i2c_add_adapter(
     NvU32       displayId
 )
 {
+#if defined(NVX_OPENRM_OS_XP)
+    (void)pNv;
+    (void)port;
+    (void)displayId;
+    /* XP has no Linux kernel I2C adapter registration interface. */
+#else
     NvU32 y, free;
     nv_priv_t *pNvp = NV_GET_NV_PRIV(pNv);
     NvU32 numDispId = 0;
@@ -3803,6 +3809,8 @@ static void rm_i2c_add_adapter(
     pNvp->i2c_adapters[free].port       = port;
     // When port is added, numDispId will be 0.
     pNvp->i2c_adapters[free].displayId[numDispId] = displayId;
+
+#endif /* NVX_OPENRM_OS_XP */
 }
 
 void RmI2cAddGpuPorts(nv_state_t * pNv)
