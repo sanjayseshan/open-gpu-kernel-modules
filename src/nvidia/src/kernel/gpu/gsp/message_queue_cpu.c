@@ -318,6 +318,22 @@ GspMsgQueuesInit
                     pMQCollection->pageTableEntryCount,  // count
                     pPageTbl);                  // physical address table
 
+    LogStr("NVX [OPENRM-GSP-MEM]: queue shared VA=");
+    LogHex((NvUPtr)pVaKernel);
+    LogStr(" bytes=");
+    LogHex(sharedBufSize);
+    LogStr(" pageTableBytes=");
+    LogHex(pMQCollection->pageTableSize);
+    LogStr(" pageCount=");
+    LogHex(pMQCollection->pageTableEntryCount);
+    LogStr(" firstPA=");
+    LogHex(pPageTbl[0]);
+    LogStr(" secondPA=");
+    LogHex(pPageTbl[1]);
+    LogStr(" lastPA=");
+    LogHex(pPageTbl[pMQCollection->pageTableEntryCount - 1]);
+    LogStr("\n");
+
     pRmQueueInfo->pCommandQueue = NvP64_VALUE(
         NvP64_PLUS_OFFSET(pVaKernel, pMQCollection->pageTableSize));
 
@@ -330,6 +346,27 @@ GspMsgQueuesInit
     // Assert that the last queue offset + size fits into the shared memory.
     NV_ASSERT(NvP64_PLUS_OFFSET(pVaKernel, sharedBufSize) ==
               NvP64_PLUS_OFFSET(lastQueueVa, lastQueueSize));
+
+    LogStr("NVX [OPENRM-GSP-MEM]: RM queue cmdVA=");
+    LogHex((NvUPtr)pRmQueueInfo->pCommandQueue);
+    LogStr(" cmdOffset=");
+    LogHex((NvUPtr)pRmQueueInfo->pCommandQueue - (NvUPtr)pVaKernel);
+    LogStr(" cmdPA=");
+    LogHex(memdescGetPhysAddr(pMQCollection->pSharedMemDesc, AT_GPU,
+                              pMQCollection->pageTableSize));
+    LogStr(" cmdBytes=");
+    LogHex(pRmQueueInfo->commandQueueSize);
+    LogStr(" statusVA=");
+    LogHex((NvUPtr)pRmQueueInfo->pStatusQueue);
+    LogStr(" statusOffset=");
+    LogHex((NvUPtr)pRmQueueInfo->pStatusQueue - (NvUPtr)pVaKernel);
+    LogStr(" statusPA=");
+    LogHex(memdescGetPhysAddr(pMQCollection->pSharedMemDesc, AT_GPU,
+                              pMQCollection->pageTableSize +
+                              pRmQueueInfo->commandQueueSize));
+    LogStr(" statusBytes=");
+    LogHex(pRmQueueInfo->statusQueueSize);
+    LogStr("\n");
 
     LogStr("NVX [OPENRM-GSP]: RM queue CPU init begin.\n");
     nvStatus = _gspMsgQueueInit(pRmQueueInfo, pGpu);
@@ -376,6 +413,16 @@ NV_STATUS GspStatusQueueInit(OBJGPU *pGpu, MESSAGE_QUEUE_INFO **ppMQI)
         timeoutFlags |= GPU_TIMEOUT_FLAGS_BYPASS_THREAD_STATE;
     }
 
+    if (*ppMQI && (*ppMQI)->pCommandQueue) {
+        volatile NvU32 *cq = (volatile NvU32 *)(*ppMQI)->pCommandQueue;
+        NvU32 i;
+        LogStr("NVX [OPENRM-SYSINFO-NZ]:");
+        for (i = 1044; i < 1216; ++i) {
+            if (cq[i] != 0) { LogStr(" "); LogHex(i - 1044); LogStr(":"); LogHex(cq[i]); }
+        }
+        LogStr("\n");
+    }
+
     gpuSetTimeout(pGpu, timeoutUs, &timeout, timeoutFlags);
 
     NvU32 msgHead, msgTail;
@@ -420,6 +467,34 @@ NV_STATUS GspStatusQueueInit(OBJGPU *pGpu, MESSAGE_QUEUE_INFO **ppMQI)
 
     if (nRet < 0)
     {
+        LogStr("NVX [GSP-MSGQ-FAIL]: nRet="); LogHex((NvU64)(NvS64)nRet);
+        LogStr(" nvStatus="); LogHex(nvStatus);
+        LogStr(" retries="); LogHex(nRetries); LogStr("\n");
+        if (*ppMQI && (*ppMQI)->pCommandQueue) {
+            volatile NvU32 *cq = (volatile NvU32 *)(*ppMQI)->pCommandQueue;
+            NvU32 i;
+            LogStr("NVX [GSP-CMDQ]:");
+            for (i = 0; i < 32; ++i) { LogStr(" "); LogHex(cq[i]); }
+            LogStr("\n");
+            LogStr("NVX [GSP-CMDQ-RPC0]:");
+            for (i = 1024; i < 1056; ++i) { LogStr(" "); LogHex(cq[i]); }
+            LogStr("\n");
+            LogStr("NVX [GSP-SYSINFO-NZ]:");
+            for (i = 1044; i < 1216; ++i) {
+                if (cq[i] != 0) { LogStr(" "); LogHex(i - 1044); LogStr(":"); LogHex(cq[i]); }
+            }
+            LogStr("\n");
+            LogStr("NVX [GSP-CMDQ-RPC1]:");
+            for (i = 2048; i < 2088; ++i) { LogStr(" "); LogHex(cq[i]); }
+            LogStr("\n");
+        }
+        if (*ppMQI && (*ppMQI)->pStatusQueue) {
+            volatile NvU32 *sq = (volatile NvU32 *)(*ppMQI)->pStatusQueue;
+            NvU32 i;
+            LogStr("NVX [GSP-STATQ]:");
+            for (i = 0; i < 16; ++i) { LogStr(" "); LogHex(sq[i]); }
+            LogStr("\n");
+        }
         NV_PRINTF(LEVEL_ERROR,
             "msgqRxLink failed: %d, nvStatus 0x%08x, retries: %d\n",
             nRet, nvStatus, nRetries);
