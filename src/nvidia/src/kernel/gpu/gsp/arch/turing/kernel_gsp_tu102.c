@@ -30,6 +30,10 @@
 #include "lib/protobuf/prb_util.h"
 
 #include "gpu/vbios/kern_vbios.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+
 #include "gpu/rc/kernel_rc.h"
 #include "gpu/disp/kern_disp.h"
 #include "gpu/mem_mgr/mem_mgr.h"
@@ -384,8 +388,10 @@ kgspBootstrap_TU102
     }
 
     // Execute Booter Load
+    LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load begin.\n");
     status = kgspExecuteBooterLoad_HAL(pGpu, pKernelGsp,
                                        _kgspGetBooterLoadArgs(pKernelGsp, bootMode));
+    LogStr("NVX [OPENRM-GSP-BOOT]: Booter Load status="); LogHex(status); LogStr("\n");
     if (status != NV_OK)
     {
         NV_PRINTF(LEVEL_ERROR, "failed to execute Booter Load (ucode for initial boot): 0x%x\n", status);
@@ -398,6 +404,7 @@ kgspBootstrap_TU102
 
     // Ensure the CPU has started
     // Note: In rare cases, GSP-RM may make enough progress by this point to suspend waiting for Kernel RM.
+    LogStr("NVX [OPENRM-GSP-BOOT]: RISC-V active="); LogHex(kflcnIsRiscvActive_HAL(pGpu, pKernelFalcon)); LogStr("\n");
     if (kflcnIsRiscvActive_HAL(pGpu, pKernelFalcon) || _kgspIsProcessorSuspended(pGpu, pKernelGsp))
     {
         NV_PRINTF(LEVEL_INFO, "GSP ucode loaded and RISCV started.\n");
@@ -417,11 +424,14 @@ kgspBootstrap_TU102
         // For normal boot, link the status queue.
         // Note: for resume or GC6 exit, GSP-RM will restore queue state.
         //
+        LogStr("NVX [OPENRM-GSP-BOOT]: status queue link begin.\n");
         NV_ASSERT_OK_OR_RETURN(GspStatusQueueInit(pGpu, &pKernelGsp->pRpc->pMessageQueueInfo));
         //
         // Send GSP_INIT: system info in, GSP static info out.
         //
+        LogStr("NVX [OPENRM-GSP-BOOT]: GSP init RPCs begin.\n");
         NV_ASSERT_OK_OR_RETURN(kgspSendInitRpcs(pGpu, pKernelGsp));
+        LogStr("NVX [OPENRM-GSP-BOOT]: GSP init RPCs returned.\n");
     }
     else
     {
