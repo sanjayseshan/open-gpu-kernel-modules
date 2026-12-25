@@ -1579,7 +1579,7 @@ gpumgrAttachGpu(NvU32 gpuInstance, GPUATTACHARG *pAttachArg)
     gpumgrSetAttachInfo(pGpu, pAttachArg);
 
     // Load OOR check address mode based on arch
-#if defined(NVCPU_X86_64)
+#if defined(NVCPU_X86) || defined(NVCPU_X86_64)
     pGpu->busInfo.oorArch = OOR_ARCH_X86_64;
 #elif defined(NVCPU_PPC64LE)
     pGpu->busInfo.oorArch = OOR_ARCH_PPC64LE;
