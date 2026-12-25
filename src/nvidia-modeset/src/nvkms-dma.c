@@ -87,6 +87,15 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
      * cached XP MDL lines. Publish the exact newly-written ring ranges before
      * advancing PUT; retain upstream's BAR1 copy and its own sync path. */
     if (!p->dma.isBar1Mapping) {
+        char message[224];
+        nvkms_snprintf(message, sizeof(message),
+            "before sync class=0x%08x instance=%u old=%u new=%u base=%08x:%08x buffer=%08x:%08x offsetMax=%u bar1=%u\n",
+            pChannel->hwclass, pChannel->instance, p->put_offset, putOffset,
+            (NvU32)((NvU64)(NvUPtr)p->base >> 32),
+            (NvU32)(NvUPtr)p->base,
+            (NvU32)((NvU64)(NvUPtr)p->buffer >> 32),
+            (NvU32)(NvUPtr)p->buffer, p->offset_max, p->dma.isBar1Mapping);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-SYNC: ", message);
         if (putOffset < p->put_offset) {
             if (!nvx_nvkms_sync_evo_dma(p->base + p->put_offset,
                                        p->offset_max - p->put_offset) ||
@@ -96,9 +105,29 @@ void nvDmaKickoffEvo(NVEvoChannelPtr pChannel)
                                            putOffset - p->put_offset)) {
             return;
         }
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-SYNC: ", "sync complete\n");
     }
 
+    {
+        static NvU32 traceCount;
+        NvU32 slot = traceCount++;
+        if (slot < 4) {
+            char message[128];
+            NvU32 word;
+            nvkms_snprintf(message, sizeof(message),
+                "kick slot=%u class=0x%08x instance=%u put=%u get=%u\n",
+                slot, pChannel->hwclass, pChannel->instance, putOffset,
+                nvDmaLoadPioMethod(p->control[0], NV917D_GET));
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-KICK: ", message);
+            for (word = 0; word < 12; word++) {
+                nvkms_snprintf(message, sizeof(message), "pb[%u]=0x%08x\n",
+                               word, p->base[word]);
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-PB: ", message);
+            }
+        }
+    }
     EvoCoreKickoff(p, putOffset);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-KICK: ", "kick returned\n");
 }
 
 static void EvoCoreKickoff(NVDmaBufferEvoPtr push_buffer, NvU32 putOffset)
@@ -251,6 +280,19 @@ void nvEvoMakeRoom(NVEvoChannelPtr pChannel, NvU32 count)
 
     while (1) {
         getOffset = EvoReadGetOffset(push_buffer, TRUE);
+        if (push_buffer->fifo_free_count <= count) {
+            static NvU32 traceCount;
+            NvU32 slot = traceCount++;
+            if (slot < 32 || (slot % 1000000U) == 0) {
+                char message[176];
+                nvkms_snprintf(message, sizeof(message),
+                    "room wait=%u class=0x%08x instance=%u put=%u kick=%u get=%u free=%u time=%u\n",
+                    slot, pChannel->hwclass, pChannel->instance,
+                    putOffset, push_buffer->put_offset, getOffset,
+                    push_buffer->fifo_free_count, (NvU32)nvkms_get_usec());
+                nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-WAIT: ", message);
+            }
+        }
 
         if (putOffset >= getOffset) {
             push_buffer->fifo_free_count =

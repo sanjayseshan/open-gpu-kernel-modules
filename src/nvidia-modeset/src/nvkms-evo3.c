@@ -310,7 +310,10 @@ static void InitTaps5ScalerCoefficientsC5(NVDevEvoPtr pDevEvo,
     }
 
     for (ratio = 0; ratio < NUM_SCALER_RATIOS; ratio++) {
+        char message[96];
         NvU8 phase;
+        nvkms_snprintf(message, sizeof(message), "scaler init=%u ratio=%u instance=%u\n", isPrecomp, ratio, pChannel->instance);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", message);
         for (phase = 0; phase < NUM_TAPS5_COEFF_PHASES; phase++) {
             NvU8 coeffIdx;
             for (coeffIdx = 0; coeffIdx < NUM_TAPS5_COEFF_VALUES; coeffIdx++) {
@@ -996,17 +999,26 @@ static void EvoInitChannelC3(NVDevEvoPtr pDevEvo, NVEvoChannelPtr pChannel)
 
 static void EvoInitChannelC5(NVDevEvoPtr pDevEvo, NVEvoChannelPtr pChannel)
 {
+    char traceMessage[128];
     const NvBool isCore =
             FLD_TEST_DRF64(_EVO, _CHANNEL_MASK, _CORE, _ENABLE,
                            pChannel->channelMask);
     const NvBool isWindow =
         ((pChannel->channelMask & NV_EVO_CHANNEL_MASK_WINDOW_ALL) != 0);
 
+    nvkms_snprintf(traceMessage, sizeof(traceMessage),
+        "C5 enter class=0x%08x instance=%u core=%u window=%u\n",
+        pChannel->hwclass, pChannel->instance, isCore, isWindow);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", traceMessage);
     EvoInitChannel3(pDevEvo, pChannel);
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 base caps done\n");
 
     if (isCore) {
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 core scaler begin\n");
         InitTaps5ScalerCoefficientsC5(pDevEvo, pChannel, FALSE);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 core scaler done\n");
         InitDesktopColorC5(pDevEvo, pChannel);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 desktop color done\n");
     } else if (isWindow) {
         NVEvoWindowCaps *pWinCaps =
             &pDevEvo->gpus[0].capabilities.window[pChannel->instance];
@@ -1015,17 +1027,27 @@ static void EvoInitChannelC5(NVDevEvoPtr pDevEvo, NVEvoChannelPtr pChannel)
         NvU32 csc1SizesLen = ARRAY_LEN(EotfPQ512SegSizesLog2);
         NvU32 csc1EntriesLen = ARRAY_LEN(EotfPQ512Entries);
 
+        nvkms_snprintf(traceMessage, sizeof(traceMessage),
+            "C5 window caps scaler=%u csc=%u\n",
+            pWinCaps->scalerCaps.present, pWinCaps->cscLUTsPresent);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", traceMessage);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 window scaler begin\n");
         InitTaps5ScalerCoefficientsC5(pDevEvo, pChannel, TRUE);
+        nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 window scaler done\n");
 
         if (pWinCaps->cscLUTsPresent) {
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 CSC0 begin\n");
             InitCsc0LUT(pChannel,
                         OetfPQ512SegSizesLog2, csc0SizesLen,
                         OetfPQ512Entries, csc0EntriesLen);
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 CSC0 done; CSC1 begin\n");
             InitCsc1LUT(pChannel,
                         EotfPQ512SegSizesLog2, csc1SizesLen,
                         EotfPQ512Entries, csc1EntriesLen);
+            nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 CSC1 done\n");
         }
     }
+    nvkms_log(NVKMS_LOG_LEVEL_ERROR, "NVX EVO-INIT: ", "C5 exit\n");
 }
 
 static const NvU32 IdentityFMTMatrix[12] = {
