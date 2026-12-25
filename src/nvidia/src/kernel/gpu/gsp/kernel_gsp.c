@@ -2467,6 +2467,19 @@ kgspInitRm_IMPL
     NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, kgspWaitForGfwBootOk_HAL(pGpu, pKernelGsp), done);
     LogStr("NVX [OPENRM-GSP-BOOT]: GFW boot ready wait status="); LogHex(status); LogStr("\n");
 
+#if defined(NVX_OPENRM_UNLOAD_STALE_WPR2)
+    // Tear down stale WPR2 left by an ungraceful prior VM exit if present
+    if (kgspIsWpr2Up_HAL(pGpu, pKernelGsp))
+    {
+        extern void LogStr(const char *);
+        extern void LogHex(unsigned long long);
+        NV_STATUS buSt = kgspExecuteBooterUnloadIfNeeded_HAL(pGpu, pKernelGsp, 0);
+        LogStr("NVX [NT4-WPR2]: BooterUnload status=");
+        LogHex(buSt);
+        LogStr("\n");
+    }
+#endif
+
     // Fail early if WPR2 is up
     if (kgspIsWpr2Up_HAL(pGpu, pKernelGsp))
     {
