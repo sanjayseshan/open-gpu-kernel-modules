@@ -324,9 +324,7 @@ void osEnableInterrupts(OBJGPU *pGpu)
 {
     if (pGpu->getProperty(pGpu, PDB_PROP_GPU_TEGRA_SOC_NVDISPLAY))
     {
-        // enable irq through os call
-        nv_control_soc_irqs(NV_GET_NV_STATE(pGpu), NV_TRUE);
-        return;
+        return; // XP OpenRM profile targets PCIe GPUs, not Tegra SoC display.
     }
     else
     {
@@ -362,9 +360,7 @@ void osDisableInterrupts(
 {
     if (pGpu->getProperty(pGpu, PDB_PROP_GPU_TEGRA_SOC_NVDISPLAY))
     {
-        // disable irq through os call
-        nv_control_soc_irqs(NV_GET_NV_STATE(pGpu), NV_FALSE);
-        return;
+        return; // XP OpenRM profile targets PCIe GPUs, not Tegra SoC display.
     }
     else
     {
