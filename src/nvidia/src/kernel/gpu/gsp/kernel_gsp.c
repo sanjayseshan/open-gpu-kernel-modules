@@ -3443,6 +3443,9 @@ kgspWaitForRmInitDone_IMPL
 )
 {
     OBJRPC *pRpc = pKernelGsp->pRpc;
+    NV_STATUS status;
+    extern void LogStr(const char *);
+    extern void LogHex(unsigned long long);
 
     //
     // Kernel RM can timeout when GSP-RM has an error condition.  Give GSP-RM
@@ -3450,13 +3453,19 @@ kgspWaitForRmInitDone_IMPL
     //
     threadStateResetTimeout(pGpu);
 
-    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR,
-        rpcRecvPoll(pGpu, pRpc, NV_VGPU_MSG_EVENT_GSP_INIT_DONE));
+    status = rpcRecvPoll(pGpu, pRpc, NV_VGPU_MSG_EVENT_GSP_INIT_DONE);
+    LogStr("NVX [OPENRM-GSP-BOOT]: INIT_DONE RPC poll status=");
+    LogHex(status);
+    LogStr("\n");
+    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, status);
 
     //
     // Now check if RPC really succeeded (NV_VGPU_MSG_RESULT_* are defined to
     // equivalent NV_STATUS codes in RM).
     //
+    LogStr("NVX [OPENRM-GSP-BOOT]: INIT_DONE RPC result=");
+    LogHex(RPC_HDR->rpc_result);
+    LogStr("\n");
     NV_ASSERT_OK_OR_RETURN(RPC_HDR->rpc_result);
 
     pGpu->gspRmInitialized = NV_TRUE;
