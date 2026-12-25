@@ -259,7 +259,9 @@ kfifoStatePreUnload_GM107
 
         if (kfifoIsZombieSubctxWarEnabled(pKernelFifo))
         {
+#if !defined(NVX_WIN98_DIAG_FIFO_SKIP_DUMMY_PAGE_FREE)
             _kfifoFreeDummyPage(pGpu, pKernelFifo);
+#endif
         }
 
         // Notify the handlers that the channel will soon be disabled.
