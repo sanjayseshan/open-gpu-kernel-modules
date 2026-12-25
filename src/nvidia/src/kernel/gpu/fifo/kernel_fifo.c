@@ -3029,6 +3029,10 @@ kfifoTriggerPreSchedulingDisableCallback_IMPL
 
         pEntry->bHandled = NV_FALSE;
         status = pEntry->pCallback(pGpu, pEntry->pCallbackParam);
+#if defined(NVX_OPENRM_OS_WIN98)
+        LogStr("NVX [OPENRM-FIFO-PRE]: callback address=");
+        LogHex((NvU64)(NvUPtr)pEntry->pCallback); LogStr(" status="); LogHex(status); LogStr("\n");
+#endif
 
         // Retry mechanism: Some callbacks depend on other callbacks in this list.
         bRetry = bRetry || (status == NV_WARN_MORE_PROCESSING_REQUIRED);
