@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_MC_TRACE(label, value) do { (void)(value); } while (0)
 #include "core/core.h"
 #include "core/locks.h"
 #include "core/thread_state.h"
@@ -277,6 +280,7 @@ memMap_IMPL
     if (pGpu != NULL)
     {
         NV_ASSERT_OK_OR_RETURN(rmapiGetEffectiveAddrSpace(pGpu, memdescGetMemDescFromGpu(pMemDesc, pGpu), pMapParams->flags, &effectiveAddrSpace));
+        NVX_MC_TRACE("eff-addr-space", effectiveAddrSpace);
     }
     else
     {
@@ -478,6 +482,7 @@ memMap_IMPL
                                                    pMemDesc, mrangeMake(pMapParams->offset, gpuMapLength),
                                                    &memArea, busMapFbFlags, pDevice);
 
+                NVX_MC_TRACE("kbusMapFbAperture", rmStatus);
                 if (rmStatus == NV_OK)
                 {
                     gpuVirtAddr = memArea.pRanges[0].start;
@@ -536,6 +541,7 @@ memMap_IMPL
                                           pMapParams->ppCpuVirtAddr,
                                           &priv);
 
+            NVX_MC_TRACE("osMapPciMemoryAreaUser", rmStatus);
             for (idx = 0; idx < memArea.numRanges; idx++)
             {
                 memArea.pRanges[idx].start -= barAddr;
@@ -606,6 +612,7 @@ memMap_IMPL
                               pMapParams->ppCpuVirtAddr,
                               &priv);
 
+        NVX_MC_TRACE("memdescMap", rmStatus);
         // Associate this mapping with the client
         if (rmStatus == NV_OK && *(pMapParams->ppCpuVirtAddr))
         {

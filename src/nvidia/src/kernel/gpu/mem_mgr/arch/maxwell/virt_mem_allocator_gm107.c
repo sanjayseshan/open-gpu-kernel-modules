@@ -106,6 +106,9 @@
  *
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_DM_TRACE(label, value) do { (void)(value); } while (0)
 #include "core/core.h"
 #include "gpu/gpu.h"
 #include "lib/base_utils.h"
@@ -394,7 +397,10 @@ dmaAllocMapping_GM107
     // Heap Allocate to avoid stack overflow
 
     if (pLocals == NULL)
+    {
+        NVX_DM_TRACE("pLocals-alloc-failed", sizeof(*pLocals));
         return NV_ERR_NO_MEMORY;
+    }
 
     portMemSet(pLocals, 0, sizeof(*pLocals));
     pLocals->pSrcGpu = pGpu;
@@ -986,6 +992,8 @@ dmaAllocMapping_GM107
 
         status = vaspaceAlloc(pVAS, vaSize, vaAlign, pLocals->vaRangeLo, pLocals->vaRangeHi,
                               pageSizeLockMask, allocFlags, &pLocals->vaLo);
+        NVX_DM_TRACE("vaspaceAlloc", status); NVX_DM_TRACE("alloc-size", vaSize); NVX_DM_TRACE("alloc-va", pLocals->vaLo);
+        if (status != NV_OK) { NVX_DM_TRACE("va-size", vaSize); NVX_DM_TRACE("va-align", vaAlign); NVX_DM_TRACE("va-lo", pLocals->vaRangeLo); NVX_DM_TRACE("va-hi", pLocals->vaRangeHi); NVX_DM_TRACE("pgsz", pageSizeLockMask); }
         if (NV_OK != status)
         {
             NV_PRINTF(LEVEL_ERROR, "can't alloc VA space for mapping.\n");

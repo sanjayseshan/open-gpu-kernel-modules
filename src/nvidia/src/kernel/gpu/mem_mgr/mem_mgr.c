@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_MM(label, value) do { (void)(value); } while (0)
 #include "gpu/gpu_user_shared_data.h"
 #include "gpu/mem_mgr/mem_mgr.h"
 #include "gpu/mem_mgr/heap.h"
@@ -1296,12 +1299,18 @@ memmgrCreateHeap_IMPL
                           0,
                           size, HEAP_TYPE_RM_GLOBAL, GPU_GFID_PF, NULL);
         NV_ASSERT_OK_OR_RETURN(status);
+        NVX_MM("heapInit-size", size); NVX_MM("heapInit-free", newHeap->free); NVX_MM("heapInit-bHasFbRegions", newHeap->bHasFbRegions);
+        { NvU32 ri; for (ri = 0; ri < pMemoryManager->Ram.numFBRegions; ri++) {
+            NVX_MM("rgn-idx", ri); NVX_MM("rgn-base", pMemoryManager->Ram.fbRegion[ri].base); NVX_MM("rgn-limit", pMemoryManager->Ram.fbRegion[ri].limit);
+            NVX_MM("rgn-rsvdSize", pMemoryManager->Ram.fbRegion[ri].rsvdSize); NVX_MM("rgn-bInternalHeap", pMemoryManager->Ram.fbRegion[ri].bInternalHeap);
+            NVX_MM("rgn-bRsvd", pMemoryManager->Ram.fbRegion[ri].bRsvdRegion); } }
 
         if ((memmgrIsPmaInitialized(pMemoryManager)) && (pMemoryManager->pHeap->bHasFbRegions))
         {
             status = memmgrPmaRegisterRegions(pGpu, pMemoryManager, pMemoryManager->pHeap,
                                               pMemoryManager->pHeap->pPmaObject);
             NV_ASSERT_OR_RETURN(status == NV_OK, status);
+            NVX_MM("after-pma-register-heapFree", newHeap->free);
         }
 
         if (!IsSLIEnabled(pGpu))
@@ -2060,7 +2069,11 @@ memmgrSetPlatformPmaSupport_IMPL
     // KMD in WDDM mode will not support pma managed client page tables as
     // in both cases client / OS manges it.
     //
-    if (RMCFG_FEATURE_PLATFORM_WINDOWS && !pGpu->getProperty(pGpu, PDB_PROP_GPU_IN_TCC_MODE))
+    // NVX: the OpenRM-hosted miniport has no OS-managed page tables (there is no
+    // WDDM-style KMD page table manager), so client page tables must stay PMA managed;
+    // otherwise they come from the small (60 MB) internal heap, which a large GPU VA
+    // space exhausts.
+    if (0 && RMCFG_FEATURE_PLATFORM_WINDOWS && !pGpu->getProperty(pGpu, PDB_PROP_GPU_IN_TCC_MODE))
     {
         memmgrSetClientPageTablesPmaManaged(pMemoryManager, NV_FALSE);
     }

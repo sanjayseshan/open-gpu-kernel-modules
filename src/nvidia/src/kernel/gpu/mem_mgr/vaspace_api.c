@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_VA(label, value) do { (void)(value); } while (0)
 #include "core/core.h"
 #include "os/os.h"
 #include "core/locks.h"
@@ -138,6 +141,7 @@ vaspaceapiConstruct_IMPL
         NV_ASSERT_OR_RETURN(0, NV_ERR_INVALID_LOCK_STATE);
     }
 
+    NVX_VA("allocFlags", allocFlags); NVX_VA("pma-init", pMemoryManager ? memmgrIsPmaInitialized(pMemoryManager) : 99); NVX_VA("pma-ptables", pMemoryManager ? memmgrAreClientPageTablesPmaManaged(pMemoryManager) : 99);
     if ((pMemoryManager != NULL) &&
         memmgrIsPmaInitialized(pMemoryManager) &&
         memmgrAreClientPageTablesPmaManaged(pMemoryManager) &&

@@ -33,6 +33,10 @@
 #if !RS_STANDALONE
 #include "os/os.h"
 #include "rmapi/resource.h"
+
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_SV_TRACE(label, value) do { (void)(value); } while (0)
 #endif
 
 // Describes types of clients to find when getting client entries
@@ -2285,17 +2289,20 @@ serverInterMap
     if (pParams->length == 0)
         return NV_ERR_INVALID_LIMIT;
 
+    NVX_SV_TRACE("intermap-enter", pParams->length);
     status = serverInterMapLookupLockFlags(pServer, RS_LOCK_TOP, pParams, &topLockAccess);
     if (status != NV_OK)
         goto done;
 
     status = serverTopLock_Prologue(pServer, topLockAccess, pLockInfo, &releaseFlags);
+    NVX_SV_TRACE("top-lock", status);
     if (status != NV_OK)
         goto done;
 
     status = _serverLockClientWithLockInfo(pServer, LOCK_ACCESS_WRITE, pParams->hClient,
                                            NV_TRUE, pLockInfo, &releaseFlags,
                                            &pClientEntry);
+    NVX_SV_TRACE("client-lock", status);
     if (status != NV_OK)
         goto done;
 
@@ -2342,11 +2349,14 @@ serverInterMap
     bRestoreCallContext = NV_TRUE;
 
     // serverResLock_Prologue should be called during serverInterMap_Prologue
+    NVX_SV_TRACE("pre-prologue", 0);
     status = serverInterMap_Prologue(pServer, pMapperRef, pMappableRef, pParams, &releaseFlags);
+    NVX_SV_TRACE("prologue", status);
     if (status != NV_OK)
         goto done;
 
     status = clientInterMap(pClient, pMapperRef, pMappableRef, pParams);
+    NVX_SV_TRACE("client-intermap", status);
     if (status != NV_OK)
         goto done;
     bClientInterMapped = NV_TRUE;

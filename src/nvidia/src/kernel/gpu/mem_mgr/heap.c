@@ -26,6 +26,10 @@
  * @brief Standard local frame buffer allocation and management routines
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+static unsigned nvxHpCount;
+#define NVX_HP(label, value) do { (void)(value); } while (0)
 #include "os/os.h"
 #include "gpu/gpu.h"
 #include "gpu/mem_mgr/mem_mgr.h"
@@ -2768,6 +2772,7 @@ _heapAdjustFree
 )
 {
     pHeap->free += blockSize;
+    if (nvxHpCount++ < 400 && (blockSize >= 0x100000 || blockSize <= -0x100000 || nvxHpCount < 60)) { NVX_HP("adjust", blockSize); NVX_HP("adjust-free-now", pHeap->free); }
 
     NV_ASSERT(pHeap->free <= pHeap->total);
     if(pHeap->free > pHeap->total)

@@ -2026,6 +2026,11 @@ kchannelGetNotifierInfo
                 CliCheckDmaMappingAccess(pDmaMappingInfo, NV_TRUE));
 
             offset = notifyGpuVA - pDmaMappingInfo->DmaOffset;
+            if (pDmaMappingInfo->pMemDesc == NULL)
+            {
+                NV_PRINTF(LEVEL_ERROR, "DMA mapping for GPU_VA notifier has no memdesc\n");
+                return NV_ERR_INVALID_STATE;
+            }
             if (offset + sizeof(NOTIFICATION) > pDmaMappingInfo->pMemDesc->Size)
             {
                 NV_PRINTF(LEVEL_ERROR,

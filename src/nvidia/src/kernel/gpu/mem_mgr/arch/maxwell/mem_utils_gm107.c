@@ -55,7 +55,7 @@
 
 extern void LogStr(const char *);
 extern void LogHex(unsigned long long);
-#define NVX_MU_TRACE(label, value) do { LogStr("NVX [OPENRM-MU]: " label "="); LogHex((unsigned long long)(value)); LogStr("\n"); } while (0)
+#define NVX_MU_TRACE(label, value) do { (void)(value); } while (0)
 
 static NV_STATUS _memUtilsChannelAllocatePB_GM107(OBJGPU *pGpu, MemoryManager *pMemoryManager, OBJCHANNEL *pChannel);
 static NV_STATUS _memUtilsAllocateChannel(OBJGPU *pGpu, MemoryManager *pMemoryManager, NvHandle hClientId,

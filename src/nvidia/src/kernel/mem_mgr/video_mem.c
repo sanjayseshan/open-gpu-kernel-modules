@@ -140,7 +140,7 @@ _vidmemPmaAllocate
     NvU32                        pmaConfig    = PMA_QUERY_NUMA_ENABLED;
 
     status = pmaQueryConfigs(pPma, &pmaConfig);
-#if defined(NVX_OPENRM_OS_WIN98)
+#if defined(NVX_OPENRM_OS_WIN98) && NVX_TRACE_ALLOCATIONS
     LogStr("NVX [WIN98-PMA] pmaQueryConfigs status="); LogHex(status);
     LogStr(" config="); LogHex(pmaConfig); LogStr("\n");
 #endif
@@ -191,7 +191,7 @@ _vidmemPmaAllocate
 
     // Get the page size returned by RM.
     pageSize = stdmemQueryPageSize(pMemoryManager, pAllocRequest->hClient, pAllocData);
-#if defined(NVX_OPENRM_OS_WIN98)
+#if defined(NVX_OPENRM_OS_WIN98) && NVX_TRACE_ALLOCATIONS
     LogStr("NVX [WIN98-PMA] queried page size="); LogHex(pageSize);
     LogStr(" attr="); LogHex(pAllocData->attr); LogStr(" flags=");
     LogHex(pAllocData->flags); LogStr("\n");
@@ -209,7 +209,7 @@ _vidmemPmaAllocate
 
     // Get the alignment returned by RM without actually allocating.
     status = _vidmemQueryAlignment(pAllocRequest, &size, &sizeAlign);
-#if defined(NVX_OPENRM_OS_WIN98)
+#if defined(NVX_OPENRM_OS_WIN98) && NVX_TRACE_ALLOCATIONS
     LogStr("NVX [WIN98-PMA] alignment status="); LogHex(status);
     LogStr(" size="); LogHex(size); LogStr(" alignment=");
     LogHex(sizeAlign); LogStr("\n");
@@ -335,7 +335,7 @@ retry_alloc:
     // Get the allocation from PMA.
     status = pmaAllocatePages(pPma, pageCount, pageSize, &allocOptions,
                               pAllocRequest->pPmaAllocInfo->pageArray);
-#if defined(NVX_OPENRM_OS_WIN98)
+#if defined(NVX_OPENRM_OS_WIN98) && NVX_TRACE_ALLOCATIONS
     LogStr("NVX [WIN98-PMA] pmaAllocatePages status="); LogHex(status);
     LogStr(" pageCount="); LogHex(pageCount); LogStr(" pageSize=");
     LogHex(pageSize); LogStr("\n");

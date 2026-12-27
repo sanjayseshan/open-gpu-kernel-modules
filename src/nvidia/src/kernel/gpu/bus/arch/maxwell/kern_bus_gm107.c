@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_KB_TRACE(label, value) do { (void)(value); } while (0)
 #include "core/core.h"
 #include "gpu/conf_compute/conf_compute.h"
 #include "gpu/gpu.h"
@@ -3057,6 +3060,7 @@ kbusMapFbAperture_GM107
     //
     rmStatus = kbusGetStaticFbAperture_HAL(pGpu, pKernelBus, pMemDesc,
                                            mapRange, pMemArea, flags);
+    NVX_KB_TRACE("static-bar1", rmStatus);
 
     if (rmStatus == NV_OK)
     {
@@ -3165,8 +3169,10 @@ kbusMapFbAperture_GM107
         }
     }
 
-    NV_ASSERT_OK_OR_GOTO(rmStatus, reusemappingdbMap(&pBar1VaInfo->reuseDb, pMappingType,
-            mapRange, pMemArea, cachingFlags), err_mapping);
+    rmStatus = reusemappingdbMap(&pBar1VaInfo->reuseDb, pMappingType,
+            mapRange, pMemArea, cachingFlags);
+    NVX_KB_TRACE("reusedb-map", rmStatus);
+    NV_ASSERT_OK_OR_GOTO(rmStatus, rmStatus, err_mapping);
 
     pMappingType->refCount++;
     goto cleanup;
@@ -3347,9 +3353,11 @@ _kbusMapAperture_GM107
     pDma  = GPU_GET_DMA(pGpu);
 
     rmStatus = memdescCreateSubMem(&pTempMemDesc, pMemDesc, pGpu, offset, *pLength);
+    NVX_KB_TRACE("mapaper-submem", rmStatus);
     if (NV_OK == rmStatus)
     {
         rmStatus = dmaAllocMapping_HAL(pGpu, pDma, pVAS, pTempMemDesc, pAperOffset, dmaFlags, 0, NULL, swizzId);
+        NVX_KB_TRACE("mapaper-dmaAlloc", rmStatus);
         memdescFree(pTempMemDesc);
         memdescDestroy(pTempMemDesc);
     }

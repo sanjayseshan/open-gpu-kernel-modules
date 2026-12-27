@@ -26,6 +26,9 @@
  * @brief  Memory descriptor handling utility routines.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_MD(label, value) do { (void)(value); } while (0)
 #include "gpu/mem_mgr/mem_desc.h"
 
 #include "gpu/bif/kernel_bif.h"
@@ -988,12 +991,23 @@ _memdescAllocInternal
 
                 status = memmgrAllocResources(pGpu, pMemoryManager, &allocRequest, pFbAllocInfo);
                 if (status != NV_OK)
+                {
+                    NVX_MD("memmgrAllocResources-fail", status);
                     goto done;
+                }
 
                 status = vidmemAllocResources(pGpu, pMemoryManager, &allocRequest, pFbAllocInfo, pHeap);
                 if (status != NV_OK)
+                {
+                    NVX_MD("vidmemAllocResources-fail", status);
+                    NVX_MD("size", pMemDesc->Size);
+                    NVX_MD("heapFree", pHeap ? (unsigned long long)pHeap->free : 0);
+                    NVX_MD("heapTotal", pHeap ? (unsigned long long)pHeap->total : 0);
+                    NVX_MD("heapBase", pHeap ? (unsigned long long)pHeap->base : 0);
                     goto done;
+                }
 
+                NVX_MD("internal-alloc-size", pMemDesc->Size); NVX_MD("internal-alloc-heapFree", pHeap ? (unsigned long long)pHeap->free : 0);
                 pMemDesc->Alignment = allocData.alignment;
 
                 // Update MemDesc GPU cacheability with results of allocation

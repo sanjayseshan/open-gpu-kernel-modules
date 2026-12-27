@@ -158,6 +158,7 @@ extern void NV_API_CALL nvx_xp_os_bug_check(NvU32);
 #define osMapKernelSpace nvxUnix_osMapKernelSpace
 #define osMapPciMemoryKernel64 nvxUnix_osMapPciMemoryKernel64
 #define osMapPciMemoryKernelOld nvxUnix_osMapPciMemoryKernelOld
+#define osMapPciMemoryAreaUser nvxUnix_osMapPciMemoryAreaUser
 #define osMapPciMemoryUser nvxUnix_osMapPciMemoryUser
 #define osMapSystemMemory nvxUnix_osMapSystemMemory
 #define osModifyGpuSwStatePersistence nvxUnix_osModifyGpuSwStatePersistence

@@ -28,6 +28,9 @@
 *                                                                           *
 \***************************************************************************/
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_GV_TRACE(label, value) do { (void)(value); } while (0)
 #include "gpu/mmu/kern_gmmu.h"
 #include "mem_mgr/gpu_vaspace.h"
 #include "mem_mgr/fabric_vaspace.h"
@@ -465,6 +468,7 @@ gvaspaceConstruct__IMPL
     NvU32            partialPdeExpMax = 0;
     NvBool           bCallingContextPlugin;
 
+    NVX_GV_TRACE("construct-flags", flags); NVX_GV_TRACE("construct-vaStart", vaStart); NVX_GV_TRACE("construct-vaLimit", vaLimit);
     NV_ASSERT_OR_RETURN(FERMI_VASPACE_A == classId, NV_ERR_INVALID_ARGUMENT);
     NV_ASSERT_OR_RETURN(pGpu != NULL, NV_ERR_INVALID_ARGUMENT);
 
@@ -1128,6 +1132,8 @@ gvaspaceAlloc_IMPL
     NvU64       origRangeLo = pHeap->rangeLo;
     NvU64       origRangeHi = pHeap->rangeHi;
 
+    if (size >= 0x10000000ULL) { NVX_GV_TRACE("valloc-vasflags", pGVAS->flags); NVX_GV_TRACE("valloc-size", size); NVX_GV_TRACE("valloc-lo", rangeLo); NVX_GV_TRACE("valloc-hi", rangeHi); NVX_GV_TRACE("valloc-allocflags", *(NvU32 *)&flags); NVX_GV_TRACE("valloc-pgmask", pageSizeLockMask); }
+
     if (pGVAS->bIsExternallyOwned)
     {
         NV_PRINTF(LEVEL_ERROR,
@@ -1214,6 +1220,9 @@ gvaspaceAlloc_IMPL
                                    pAddr, &size, align, 1,
                                    &pMemBlock, NULL, NULL))
     {
+        NVX_GV_TRACE("eheapAlloc-fail-lo", rangeLo); NVX_GV_TRACE("eheapAlloc-fail-hi", rangeHi);
+        NVX_GV_TRACE("eheapAlloc-size", size); NVX_GV_TRACE("eheapAlloc-align", align);
+        NVX_GV_TRACE("eheapAlloc-flags", eheapFlags);
         status = NV_ERR_NO_MEMORY;
         goto catch;
     }
@@ -1249,6 +1258,7 @@ gvaspaceAlloc_IMPL
         if (status != NV_OK)
         {
             MMU_WALK_USER_CTX unmapCtx = {0};
+            NVX_GV_TRACE("sparsify-fail", status); NVX_GV_TRACE("sparsify-addr", *pAddr); NVX_GV_TRACE("sparsify-size", size);
             NV_STATUS         acquireStatus;
 
             DBG_BREAKPOINT();
@@ -1291,6 +1301,7 @@ gvaspaceAlloc_IMPL
                                            *pAddr, *pAddr + size - 1, NV_TRUE);
             if (status != NV_OK)
             {
+                NVX_GV_TRACE("reserve-entries-fail", status); NVX_GV_TRACE("reserve-addr", *pAddr); NVX_GV_TRACE("reserve-size", size);
                 DBG_BREAKPOINT();
                 break;
             }
@@ -1779,6 +1790,8 @@ gvaspaceMap_IMPL
     GVAS_BLOCK       *pVASBlock = NULL;
     NvU64             pageSize  = mmuFmtLevelPageSize(pTarget->pLevelFmt);
     MMU_WALK_USER_CTX userCtx   = {0};
+
+    if (vaHi - vaLo >= 0x1000000ULL) { NVX_GV_TRACE("map-vasflags", pGVAS->flags); NVX_GV_TRACE("map-lo", vaLo); NVX_GV_TRACE("map-size", vaHi - vaLo + 1); NVX_GV_TRACE("map-pagesize", pageSize); }
 
     // Check VA alignment.
     NV_ASSERT_OR_RETURN(0 == (vaLo       & (pageSize - 1)), NV_ERR_INVALID_ARGUMENT);

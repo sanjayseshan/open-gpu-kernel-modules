@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_KG(label, value) do { (void)(value); } while (0)
 #include "resserv/rs_server.h"
 
 #include "gpu/gsp/kernel_gsp.h"
@@ -973,6 +976,12 @@ _kgspRpcOsErrorLog
                                                           pChidMgr,
                                                           rpc_params->chid);
         }
+    }
+
+    {
+        extern void NvxOpenRmSerialLog(const char *fmt, ...);
+        NvxOpenRmSerialLog("NVX [GSP-XID]: %u chid=%u %s\n", rpc_params->exceptType,
+                           rpc_params->chid, rpc_params->errString);
     }
 
     XidContext context = {
@@ -5003,7 +5012,7 @@ _kgspAllocRatsCrashBufferRaw
     NV_ASSERT_OK_OR_GOTO(status, status, done);
 
     NV_ASSERT_OK_OR_GOTO(status,
-        memdescMap(pMemDesc, 0,
+        memdescMapOld(pMemDesc, 0,
                    memdescGetSize(pMemDesc),
                    NV_TRUE, NV_PROTECT_READ_WRITE,
                    &pBuffer, &pMemDescPriv),
@@ -5050,7 +5059,7 @@ kgspFreeCtxswDumpBuf(OBJGPU *pGpu, KernelGsp *pKernelGsp)
 
     if (pKernelGsp->pCtxswDumpCpuVa != NULL)
     {
-        memdescUnmap(pKernelGsp->pCtxswDumpMemDesc,
+        memdescUnmapOld(pKernelGsp->pCtxswDumpMemDesc,
                      NV_TRUE,
                      pKernelGsp->pCtxswDumpCpuVa,
                      pKernelGsp->pCtxswDumpMemDescPriv);
@@ -5104,7 +5113,7 @@ kgspAllocCtxswDumpBuf(OBJGPU *pGpu, KernelGsp *pKernelGsp)
     NV_CHECK_OK_OR_GOTO(status, LEVEL_WARNING, status, done);
 
     NV_CHECK_OK_OR_GOTO(status, LEVEL_WARNING,
-        memdescMap(pKernelGsp->pCtxswDumpMemDesc, 0,
+        memdescMapOld(pKernelGsp->pCtxswDumpMemDesc, 0,
                    memdescGetSize(pKernelGsp->pCtxswDumpMemDesc),
                    NV_TRUE, NV_PROTECT_READ_WRITE,
                    &pKernelGsp->pCtxswDumpCpuVa, &pKernelGsp->pCtxswDumpMemDescPriv),
@@ -5117,7 +5126,9 @@ kgspAllocCtxswDumpBuf(OBJGPU *pGpu, KernelGsp *pKernelGsp)
 
     {
         GR_CTXSW_DUMP_STAGE *pStage = (GR_CTXSW_DUMP_STAGE *)pKernelGsp->pCtxswDumpCpuVa;
+        NVX_KG("ctxsw-cpuva", (NvUPtr)pStage); NVX_KG("ctxsw-sizeof-stage", sizeof(*pStage)); NVX_KG("ctxsw-md-size", memdescGetSize(pKernelGsp->pCtxswDumpMemDesc));
         portMemSet(pStage, 0, sizeof(*pStage));
+        NVX_KG("ctxsw-memset-done", 1);
         pStage->magic = GR_CTXSW_DUMP_STAGE_MAGIC;
     }
 
@@ -5295,7 +5306,7 @@ kgspAllocRmStateMonitorBuffer(OBJGPU *pGpu, KernelGsp *pKernelGsp)
     NV_ASSERT_OK_OR_GOTO(status, status, done);
 
     NV_ASSERT_OK_OR_GOTO(status,
-                memdescMap(pKernelGsp->pRmStateMonitorBufferMD, 0,
+                memdescMapOld(pKernelGsp->pRmStateMonitorBufferMD, 0,
                    memdescGetSize(pKernelGsp->pRmStateMonitorBufferMD),
                    NV_TRUE, NV_PROTECT_READ_WRITE,
                    &pKernelGsp->pRmStateMonitorBuffer, &pKernelGsp->pRmStateMonitorBufferMDPriv),
@@ -9506,4 +9517,11 @@ static NV_STATUS _kgspDecodeGspStaticInfo(OBJGPU *pGpu, NvU64 *pKVData, NvU64 kv
     }
 
     return status;
+}
+
+void nvx_kgsp_recv_events(OBJGPU *pGpu)
+{
+    KernelGsp *pKernelGsp = GPU_GET_KERNEL_GSP(pGpu);
+    if (pKernelGsp != NULL)
+        kgspRpcRecvEvents(pGpu, pKernelGsp);
 }

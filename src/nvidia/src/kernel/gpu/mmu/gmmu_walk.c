@@ -21,6 +21,9 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+extern void LogStr(const char *);
+extern void LogHex(unsigned long long);
+#define NVX_GW(label, value) do { (void)(value); } while (0)
 #include "gpu/gpu.h"
 #include "gpu/mem_mgr/mem_mgr.h"
 #include "mem_mgr/gpu_vaspace.h"
@@ -299,6 +302,7 @@ _gmmuWalkCBLevelAlloc
                                attr,
                                memDescFlags);
         NV_ASSERT_OR_GOTO(NV_OK == status, done);
+        { static unsigned nvxLvlCnt; if ((nvxLvlCnt++ % 1500) == 0) { NVX_GW("lvl-n", nvxLvlCnt); NVX_GW("lvl-vasflags", pGVAS->flags); NVX_GW("lvl-newMemSize", newMemSize); NVX_GW("lvl-vaLimitNew", vaLimit); NVX_GW("lvl-levelPageShift", pLevelFmt->virtAddrBitLo); } }
 
         // Page levels always use 4KB swizzle.
         memdescSetPageSize(pMemDescTemp, AT_GPU, RM_PAGE_SIZE);
@@ -323,11 +327,13 @@ _gmmuWalkCBLevelAlloc
                         pMemDescTemp->ActualSize = RM_ALIGN_UP(newMemSize, alignment);
                         status = rmMemPoolAllocate(pUserCtx->pGpuState->pPageTableMemPool,
                                          (RM_POOL_ALLOC_MEMDESC*)pMemDescTemp);
+                        if (status != NV_OK) { NVX_GW("pool-alloc-fail", status); NVX_GW("pool-size", pMemDescTemp->ActualSize); }
                         break;
                     }
                 case ADDR_SYSMEM:
                     memdescTagAlloc(status, NV_FB_ALLOC_RM_INTERNAL_OWNER_UNNAMED_TAG_143,
                                     pMemDescTemp);
+                    if (status != NV_OK) { NVX_GW("tagalloc-fail", status); NVX_GW("tagalloc-size", pMemDescTemp->Size); NVX_GW("tagalloc-aper", memPoolList[j]); }
                     break;
                 default:
                     NV_ASSERT_OR_GOTO(0, done);
