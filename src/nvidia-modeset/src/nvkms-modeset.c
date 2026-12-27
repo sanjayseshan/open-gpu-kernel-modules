@@ -2079,13 +2079,17 @@ static void VBlankCallbackDeferredWork(void *dataPtr, NvU32 data32)
     }
 }
 
-static void VBlankCallback(void *pParam1, void *pParam2)
+/*
+ * RM calls this as an OSVBLANKCALLBACKPROC, with two NvP64 arguments.  NvP64 is
+ * wider than a pointer on 32-bit builds, so the signature has to match.
+ */
+static void VBlankCallback(NvP64 pParam1, NvP64 pParam2)
 {
     const NvU32 apiHead = (NvU32)(NvUPtr)pParam2;
 
     (void) nvkms_alloc_timer_with_ref_ptr(
                VBlankCallbackDeferredWork,
-               pParam1, /* ref_ptr to pDispEvo */
+               (void *)(NvUPtr)pParam1, /* ref_ptr to pDispEvo */
                apiHead,    /* dataU32 */
                0);      /* timeout: schedule the work immediately */
 }
