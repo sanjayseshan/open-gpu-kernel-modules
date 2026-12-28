@@ -172,6 +172,19 @@ ctxdmaConstruct_IMPL
 
         case NVOS03_FLAGS_CACHE_SNOOP_DISABLE:
             cachesnoop = NV_FALSE;
+#if defined(NVX_OPENRM_OS_XP)
+            {
+                // NVKMS asks for this on its notifiers and push buffers, but
+                // the OS layer may only have had write-back memory to give.
+                Memory *pMemory = dynamicCast(pMemoryRef->pResource, Memory);
+                if (pMemory != NULL && pMemory->pMemDesc != NULL &&
+                    memdescGetAddressSpace(pMemory->pMemDesc) == ADDR_SYSMEM &&
+                    memdescGetCpuCacheAttrib(pMemory->pMemDesc) == NV_MEMORY_CACHED)
+                {
+                    cachesnoop = NV_TRUE;
+                }
+            }
+#endif
             break;
 
         default:

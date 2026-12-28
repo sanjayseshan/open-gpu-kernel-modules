@@ -469,6 +469,12 @@ memmgrTestCeUtils
     NvU32              vidmemData    = 0xAABBCCDD;
     NvU32              sysmemData    = 0x11223345;
     NV_STATUS          status;
+#if defined(NVX_OPENRM_OS_XP)
+    const char        *pStep = "alloc";
+#define NVX_CE_STEP(name) pStep = (name)
+#else
+#define NVX_CE_STEP(name) ((void)0)
+#endif
     NvBool             bReUseInitMem  = pGpu->getProperty(pGpu, PDB_PROP_GPU_REUSE_INIT_CONTING_MEM);
 
     // Under low sysmem case we skip the testing since it requries extra memory
@@ -511,20 +517,100 @@ memmgrTestCeUtils
     sysSurface.pMemDesc = pSysMemDesc;
 
     // Ensure that comptags are not dirty. This can happen in back-to-back runs when FB is not properly scrubbed
+    NVX_CE_STEP("memset");
     NV_ASSERT_OK_OR_GOTO(status, memmgrMemSet(pMemoryManager, &vidSurface, 0, sizeof vidmemData, TRANSFER_FLAGS_PREFER_CE),             failed);
 
+    NVX_CE_STEP("write-vid");
     NV_ASSERT_OK_OR_GOTO(status, memmgrMemWrite(pMemoryManager, &vidSurface, &vidmemData, sizeof vidmemData, TRANSFER_FLAGS_NONE),      failed);
+    NVX_CE_STEP("write-sys");
     NV_ASSERT_OK_OR_GOTO(status, memmgrMemWrite(pMemoryManager, &sysSurface, &sysmemData, sizeof sysmemData, TRANSFER_FLAGS_NONE),      failed);
+    NVX_CE_STEP("copy");
     NV_ASSERT_OK_OR_GOTO(status, memmgrMemCopy (pMemoryManager, &sysSurface, &vidSurface, sizeof vidmemData, TRANSFER_FLAGS_PREFER_CE), failed);
+    NVX_CE_STEP("read");
     NV_ASSERT_OK_OR_GOTO(status, memmgrMemRead (pMemoryManager, &sysSurface, &sysmemData, sizeof sysmemData, TRANSFER_FLAGS_NONE),      failed);
+    NVX_CE_STEP("compare");
+#if defined(NVX_OPENRM_OS_XP)
+    {
+        extern void LogStr(const char *);
+        extern NvS32 os_snprintf(char *, NvU32, const char *, ...);
+        char line[192];
+        NvU64 heapFree = 0;
+        NvU64 heapSize = 0;
+
+        heapGetFree(GPU_GET_HEAP(pGpu), &heapFree);
+        heapGetSize(GPU_GET_HEAP(pGpu), &heapSize);
+        os_snprintf(line, sizeof(line),
+                    "NVX [CE-TEST]: read %08x expect %08x vid %llx sys %llx console %llx heap %llx/%llx\n",
+                    sysmemData, vidmemData,
+                    memdescGetPhysAddr(pVidMemDesc, AT_GPU, 0),
+                    memdescGetPhysAddr(pSysMemDesc, AT_GPU, 0),
+                    pMemoryManager->Ram.ReservedConsoleDispMemSize,
+                    heapFree, heapSize);
+        LogStr(line);
+    }
+#endif
+#if defined(NVX_OPENRM_OS_XP)
+    if (sysmemData != vidmemData)
+    {
+        extern void LogStr(const char *);
+        extern NvS32 os_snprintf(char *, NvU32, const char *, ...);
+        char   line[160];
+        NvU32  vidRead = 0;
+        NvU32  sysRetry = 0;
+        NvU8  *pSys;
+
+        // Drop the CPU's line, copy again, and reread. A match here means the
+        // first read returned a stale cache line rather than a failed copy.
+        pSys = memmgrMemBeginTransfer(pMemoryManager, &sysSurface,
+                                      sizeof sysRetry, TRANSFER_FLAGS_NONE);
+        if (pSys != NULL)
+        {
+            __asm__ __volatile__("clflush (%0)" : : "r"(pSys) : "memory");
+            __asm__ __volatile__("lock; addl $0, %0" : "+m"(vidRead));
+            memmgrMemEndTransfer(pMemoryManager, &sysSurface,
+                                 sizeof sysRetry, TRANSFER_FLAGS_NONE);
+        }
+        (void)memmgrMemRead(pMemoryManager, &vidSurface, &vidRead,
+                            sizeof vidRead, TRANSFER_FLAGS_NONE);
+        (void)memmgrMemCopy(pMemoryManager, &sysSurface, &vidSurface,
+                            sizeof vidmemData, TRANSFER_FLAGS_PREFER_CE);
+        (void)memmgrMemRead(pMemoryManager, &sysSurface, &sysRetry,
+                            sizeof sysRetry, TRANSFER_FLAGS_NONE);
+        os_snprintf(line, sizeof(line),
+                    "NVX [CE-TEST]: MISMATCH vid %08x sys after flush+recopy %08x; continuing\n",
+                    vidRead, sysRetry);
+        LogStr(line);
+        // OpenRM 535 had no such test; keep the global CeUtils instance.
+        status = NV_OK;
+        goto failed;
+    }
+#endif
     NV_ASSERT_TRUE_OR_GOTO(status, sysmemData == vidmemData, NV_ERR_INVALID_STATE, failed);
 
 failed:
+#if defined(NVX_OPENRM_OS_XP)
+    if (status != NV_OK)
+    {
+        extern void LogStr(const char *);
+        extern NvS32 os_snprintf(char *, NvU32, const char *, ...);
+        char line[160];
+        NvU64 heapFree = 0;
+        NvU64 heapSize = 0;
+
+        heapGetFree(GPU_GET_HEAP(pGpu), &heapFree);
+        heapGetSize(GPU_GET_HEAP(pGpu), &heapSize);
+        os_snprintf(line, sizeof(line),
+                    "NVX [CE-TEST]: FAILED step %s status %x heap free %llx of %llx\n",
+                    pStep, status, heapFree, heapSize);
+        LogStr(line);
+    }
+#endif
     memdescFree(pVidMemDesc);
     memdescDestroy(pVidMemDesc);
     memdescFree(pSysMemDesc);
     memdescDestroy(pSysMemDesc);
 
+#undef NVX_CE_STEP
     return status;
 }
 

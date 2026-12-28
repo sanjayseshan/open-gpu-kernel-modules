@@ -3167,6 +3167,14 @@ void memdescSetCpuCacheAttrib
     NvU32 cpuCacheAttrib
 )
 {
+#if defined(NVX_SYSMEM_ALWAYS_COHERENT)
+    //
+    // The Win98 and NT4 shims can only hand out write-back system memory. Say
+    // so, so that the GPU snoops the CPU cache (SYS_COH) for these pages.
+    //
+    if (pMemDesc->_addressSpace == ADDR_SYSMEM)
+        cpuCacheAttrib = NV_MEMORY_CACHED;
+#endif
     //
     // When running 64-bit MODS on ARM v8, we need to force all CPU mappings as WC.
     // This seems to be an issue with glibc. See bug 1556221.

@@ -1206,7 +1206,19 @@ RmSetConsolePreservationParams(OBJGPU *pGpu)
     // and primary_vga will be set for the device.
     // Hence, reserving default size for VGA text modes.
     //
-    if ((fbConsoleSize == 0) && nv->primary_vga)
+    NvBool bLegacyConsole = !!nv->primary_vga;
+#if defined(NVX_OPENRM_OS_XP)
+    /*
+     * The boot display is the VGA class device with I/O decode enabled.
+     * nv->primary_vga stays clear: it also starts RM's x86 VBIOS emulator,
+     * and on XP the video port owns the VGA BIOS.
+     */
+    bLegacyConsole = ((nv->pci_cfg_space[2] >> 8) == 0x030000U) &&
+                     ((nv->pci_cfg_space[1] & 0x1U) != 0U);
+    LogStr(bLegacyConsole ? "NVX [OPENRM-INIT]: boot VGA device.\n" :
+                            "NVX [OPENRM-INIT]: not the boot VGA device.\n");
+#endif
+    if ((fbConsoleSize == 0) && bLegacyConsole)
     {
         fbConsoleSize = 0x40000;
 
@@ -1227,6 +1239,12 @@ RmSetConsolePreservationParams(OBJGPU *pGpu)
     {
         pMemoryManager->Ram.ReservedConsoleDispMemSize = NV_ALIGN_UP(fbConsoleSize, 0x10000);
     }
+
+#if defined(NVX_OPENRM_OS_XP)
+    LogStr((pMemoryManager->Ram.ReservedConsoleDispMemSize != 0) ?
+           "NVX [OPENRM-INIT]: FB console region reserved.\n" :
+           "NVX [OPENRM-INIT]: no FB console region reserved.\n");
+#endif
 }
 
 static NV_STATUS

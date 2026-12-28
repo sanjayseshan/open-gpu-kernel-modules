@@ -262,6 +262,14 @@ kbifEnableNoSnoop_GM107
 
     GPU_REG_WR32(pGpu, DEVICE_BASE(NV_PCFG) + NV_XVE_DEVICE_CONTROL_STATUS, regVal);
 
+#if defined(NVX_OPENRM_OS_XP)
+    {
+        extern void NvxOpenRmSerialLog(const char *, ...);
+        NvxOpenRmSerialLog("NVX [BIF]: no-snoop requested=%u DevCtl=%08x\n", fieldVal,
+                           GPU_REG_RD32(pGpu, DEVICE_BASE(NV_PCFG) + NV_XVE_DEVICE_CONTROL_STATUS));
+    }
+#endif
+
     return NV_OK;
 }
 

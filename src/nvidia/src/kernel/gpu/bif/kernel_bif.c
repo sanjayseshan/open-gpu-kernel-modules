@@ -847,6 +847,12 @@ kbifInitPcieDeviceControlStatus_IMPL
         pCl->setProperty(pCl, PDB_PROP_CL_ROOTPORT_NEEDS_NOSNOOP_WAR, NV_TRUE);
     }
 
+#if defined(NVX_SYSMEM_ALWAYS_COHERENT)
+    // Win98 and NT4 system memory is always write-back: never let the GPU skip
+    // the CPU cache, whatever aperture an individual client asked for.
+    pCl->setProperty(pCl, PDB_PROP_CL_NOSNOOP_NOT_CAPABLE, NV_TRUE);
+#endif
+
     if (!pCl->getProperty(pCl, PDB_PROP_CL_NOSNOOP_NOT_CAPABLE) &&
         !pCl->getProperty(pCl, PDB_PROP_CL_ROOTPORT_NEEDS_NOSNOOP_WAR))
     {
